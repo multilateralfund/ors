@@ -2,9 +2,8 @@
 
 from typing import cast
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 import pandas as pd
-import pytz
 from decimal import Decimal
 
 from django.db import transaction
@@ -704,7 +703,7 @@ def process_transfer_fields_sheet(
                 )
             if row["DATE"] and isinstance(row["DATE"], datetime):
                 unaware_time = get_date(row["DATE"])
-                project.date_created = pytz.utc.localize(unaware_time)
+                project.date_created = unaware_time.replace(tzinfo=timezone.utc)
             try:
                 project.total_fund += row["FUND_TRANSFERRED"] or 0
             except TypeError:

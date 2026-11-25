@@ -268,7 +268,7 @@ class InvoiceFile(models.Model):
     def file_link(self):
         if self.file:
             url = reverse("replenishment-invoice-file-download", args=(self.id,))
-            return format_html(f"<a href='{url}'>download</a>")
+            return format_html("<a href='{}'>download</a>", url)
 
         return "No attachment"
 
@@ -352,7 +352,7 @@ class PaymentFile(models.Model):
     def file_link(self):
         if self.file:
             url = reverse("replenishment-payment-file-download", args=(self.id,))
-            return format_html(f"<a href='{url}'>download</a>")
+            return format_html("<a href='{}'>download</a>", url)
 
         return "No attachment"
 
@@ -675,7 +675,7 @@ class StatusOfTheFundFile(models.Model):
     def file_link(self):
         if self.file:
             url = reverse("replenishment-status-files-detail", args=(self.id,))
-            return format_html(f"<a href='{url}'>download</a>")
+            return format_html("<a href='{}'>download</a>", url)
 
         return "No attachment"
 

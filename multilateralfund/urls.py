@@ -18,7 +18,7 @@ Including another URLconf
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.views.generic import RedirectView
 
 from dj_rest_auth.views import (
@@ -40,12 +40,14 @@ admin.site.__class__ = TaggedAdminSite
 urlpatterns = [
     path("admin/explorer/", include("explorer.urls")),
     path("admin/", admin.site.urls),
-    # Overriding the dj_rest_auth token view to return long-lived tokens if needed
-    path("api/auth/login/", CustomLoginView.as_view(), name="rest_login"),
+    # Overriding the dj_rest_auth token view to return long-lived tokens if needed.
+    # dj_rest_auth's own patterns accept an optional trailing slash, so these
+    # overrides must too, or the slash-less URL would reach the default view.
+    re_path(r"^api/auth/login/?$", CustomLoginView.as_view(), name="rest_login"),
     path("api/auth/adfs-login/", ADFSLoginView.as_view(), name="adfs_login"),
     # Overriding the dj_rest_auth refresh view to keep long-lived tokens if needed
-    path(
-        "api/auth/token/refresh/",
+    re_path(
+        r"^api/auth/token/refresh/?$",
         CustomTokenRefreshView.as_view(),
         name="token_refresh",
     ),
