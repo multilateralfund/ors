@@ -22,6 +22,7 @@ export const useEditPCR = (setIsLoading: (isLoading: boolean) => void) => {
     pcrDefaultData,
     ratingOptions,
     clearUpdatedSections,
+    clearRecoveryData,
   } = useContext(PCRDataContext)
   const metaProjectId = pcrMetaproject.data?.id
 
@@ -80,6 +81,10 @@ export const useEditPCR = (setIsLoading: (isLoading: boolean) => void) => {
       )
 
       clearUpdatedSections(section ? getSectionDataKeys(section) : undefined)
+
+      if (!section) {
+        clearRecoveryData()
+      }
 
       return true
     } catch (error) {

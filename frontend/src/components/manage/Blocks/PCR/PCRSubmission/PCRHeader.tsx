@@ -20,13 +20,26 @@ const PCRHeader = ({ mode }: { mode: string }) => {
 
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
+  const [redirectUrl, setRedirectUrl] = useState<string>()
   const [showVersionsMenu, setShowVersionsMenu] = useState(false)
 
   const onCancel = () => {
     if (updatedSections.size > 0) {
+      setRedirectUrl(undefined)
       setIsCancelModalOpen(true)
     } else {
       setLocation('/projects-listing/listing')
+    }
+  }
+
+  const onSelectVersion = (href: string) => {
+    setShowVersionsMenu(false)
+
+    if (updatedSections.size > 0) {
+      setRedirectUrl(href)
+      setIsCancelModalOpen(true)
+    } else {
+      setLocation(href)
     }
   }
 
@@ -52,12 +65,15 @@ const PCRHeader = ({ mode }: { mode: string }) => {
                 'New PCR submission'
               )}
             </PageHeading>
-            <VersionsList {...{ showVersionsMenu, setShowVersionsMenu }} />
+            <VersionsList
+              {...{ showVersionsMenu, setShowVersionsMenu, onSelectVersion }}
+            />
           </div>
         </div>
         {isCancelModalOpen && (
           <CancelWarningModal
             mode={`PCR ${mode === 'edit' ? 'updating' : 'creation'}`}
+            url={redirectUrl}
             isModalOpen={isCancelModalOpen}
             setIsModalOpen={setIsCancelModalOpen}
           />

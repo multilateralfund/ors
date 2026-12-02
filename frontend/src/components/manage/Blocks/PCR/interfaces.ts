@@ -322,6 +322,11 @@ export type FieldHandler = (
 
 export type PCRActionButtons = { setIsLoading: (isLoading: boolean) => void }
 
+export type PCRRecoveryData = {
+  data: PCRData
+  removedEntries: Record<string, any>
+}
+
 export type EditPCROptions = {
   pcrData?: PCRData
   onErrors?: (errors: Record<string, any>) => void

@@ -31,6 +31,7 @@ import {
 import {
   PCRData,
   PCRProjectResponse,
+  PCRRecoveryData,
   PCRAlternativeTechnologyType,
   PCRResultsAssessmentData,
   PCRCausesOfDelayData,
@@ -51,6 +52,7 @@ import {
 import PCRDataContext from './PCRDataContext'
 import { useUpdatedFields } from '../Projects/UpdatedFieldsContext'
 import useApi from '@ors/hooks/useApi'
+import storage from '@ors/storage'
 import { ApiSubstance } from '@ors/types/api_substances'
 
 import { useParams } from 'wouter'
@@ -69,8 +71,75 @@ import {
   pick,
   reduce,
   uniq,
+  uniqueId,
   uniqWith,
 } from 'lodash'
+
+const getRecoveryData = (
+  data: PCRData,
+  removedEntries: Record<string, any>,
+): PCRRecoveryData => ({
+  data: {
+    ...data,
+    supporting_evidences: map(data.supporting_evidences, (agencyData) => ({
+      ...agencyData,
+      evidences: filter(
+        agencyData.evidences,
+        (evidence) => !(evidence.file instanceof File),
+      ),
+    })),
+  },
+  removedEntries,
+})
+
+const renewDelayClusterUids = ({
+  data,
+  removedEntries,
+}: PCRRecoveryData): PCRRecoveryData => {
+  const uids: Record<string, string> = {}
+
+  const delayCauses = map(data.delay_causes, (agencyData) => ({
+    ...agencyData,
+    delay_clusters: map(agencyData.delay_clusters, (cluster) => {
+      const uid = uniqueId('delay-cluster-')
+
+      if (cluster.uid) {
+        uids[cluster.uid] = uid
+      }
+
+      return { ...cluster, uid }
+    }),
+  }))
+
+  return {
+    data: { ...data, delay_causes: delayCauses },
+    removedEntries: reduce(
+      removedEntries,
+      (acc: Record<string, any>, entry, key) => {
+        const [prefix, uid, ...rest] = key.split(':')
+
+        if (prefix !== 'delay') {
+          acc[key] = entry
+        } else if (uids[uid]) {
+          acc[[prefix, uids[uid], ...rest].join(':')] = entry
+        }
+
+        return acc
+      },
+      {},
+    ),
+  }
+}
+
+const omitDelayClusterUids = (data: PCRData) => ({
+  ...data,
+  delay_causes: map(data.delay_causes, (agencyData) => ({
+    ...agencyData,
+    delay_clusters: map(agencyData.delay_clusters, (cluster) =>
+      omit(cluster, 'uid'),
+    ),
+  })),
+})
 
 const PCRDataProvider = (props: PropsWithChildren) => {
   const { children } = props
@@ -197,6 +266,57 @@ const PCRDataProvider = (props: PropsWithChildren) => {
 
     return entry
   }, [])
+
+  const recoveryKey = pcr_id
+    ? `PCR_RECOVERY_${pcr_id}`
+    : `PCR_RECOVERY_CREATE_${project_id}`
+  const hasRecoveryDataRef = useRef(false)
+
+  useEffect(() => {
+    if (updatedSections.size > 0) {
+      hasRecoveryDataRef.current = true
+
+      storage.updateLocalStorage(
+        recoveryKey,
+        getRecoveryData(PCRData, removedEntriesRef.current),
+      )
+    } else if (hasRecoveryDataRef.current) {
+      hasRecoveryDataRef.current = false
+      storage.clearLocalStorage(recoveryKey)
+    }
+  }, [PCRData, updatedSections, recoveryKey])
+
+  const loadRecoveryData = useCallback((): PCRRecoveryData | undefined => {
+    const recovery = storage.loadLocalStorage(recoveryKey)
+
+    return recovery?.data ? recovery : undefined
+  }, [recoveryKey])
+
+  const clearRecoveryData = useCallback(() => {
+    hasRecoveryDataRef.current = false
+    storage.clearLocalStorage(recoveryKey)
+  }, [recoveryKey])
+
+  const restoreRecoveryData = useCallback(
+    (recovery: PCRRecoveryData) => {
+      const { data, removedEntries } = renewDelayClusterUids(recovery)
+      const recoveredData = omitDelayClusterUids(data)
+      const currentData = omitDelayClusterUids(PCRData)
+
+      removedEntriesRef.current = removedEntries
+
+      setPCRDataNoFieldTracking(data)
+      setUpdatedSections(
+        new Set(
+          filter(
+            keys(data) as (keyof PCRData)[],
+            (key) => !isEqual(recoveredData[key], currentData[key]),
+          ),
+        ),
+      )
+    },
+    [PCRData],
+  )
 
   const formatSummaryOfKeyData = (errors: Record<string, any[]>) => {
     const summaryOfKeyData = PCRData.summary_of_key_data || []
@@ -639,6 +759,9 @@ const PCRDataProvider = (props: PropsWithChildren) => {
       setErrors,
       stashRemovedEntry,
       retrieveRemovedEntry,
+      loadRecoveryData,
+      restoreRecoveryData,
+      clearRecoveryData,
       fundsByAgency,
       ratingOptions,
       entityOptions,
@@ -664,6 +787,9 @@ const PCRDataProvider = (props: PropsWithChildren) => {
       setErrors,
       stashRemovedEntry,
       retrieveRemovedEntry,
+      loadRecoveryData,
+      restoreRecoveryData,
+      clearRecoveryData,
       fundsByAgency,
       ratingOptions,
       entityOptions,
