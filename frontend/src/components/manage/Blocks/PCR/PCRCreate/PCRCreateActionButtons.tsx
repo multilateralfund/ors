@@ -22,6 +22,7 @@ const PCRCreateActionButtons = ({ setIsLoading }: PCRActionButtons) => {
     ratingOptions,
     updatedSections,
     clearUpdatedSections,
+    clearRecoveryData,
   } = useContext(PCRDataContext)
   const metaProjectId = pcrMetaproject.data?.id
 
@@ -67,6 +68,7 @@ const PCRCreateActionButtons = ({ setIsLoading }: PCRActionButtons) => {
         variant: 'success',
       })
       clearUpdatedSections()
+      clearRecoveryData()
       setLocation(`/pcr/${metaProjectId}/${data.id}/edit`)
     } catch (error) {
       enqueueSnackbar(<>An error occurred. Please try again.</>, {
@@ -97,6 +99,7 @@ const PCRCreateActionButtons = ({ setIsLoading }: PCRActionButtons) => {
       {isCancelModalOpen && (
         <CancelWarningModal
           mode="PCR creation"
+          url="/pcr"
           isModalOpen={isCancelModalOpen}
           setIsModalOpen={setIsCancelModalOpen}
         />

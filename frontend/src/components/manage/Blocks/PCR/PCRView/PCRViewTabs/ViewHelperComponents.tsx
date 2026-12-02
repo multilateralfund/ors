@@ -1,5 +1,6 @@
 import {
   Dispatch,
+  MouseEvent,
   ReactNode,
   SetStateAction,
   useContext,
@@ -286,9 +287,11 @@ export const NrEntity = (index: number) => (
 export const VersionsList = ({
   showVersionsMenu,
   setShowVersionsMenu,
+  onSelectVersion,
 }: {
   showVersionsMenu: boolean
   setShowVersionsMenu: Dispatch<SetStateAction<boolean>>
+  onSelectVersion?: (href: string) => void
 }) => {
   const { pcr, pcrVersions } = useContext(PCRDataContext)
   const { version, status, latest_pcr_id } = pcr.data ?? {}
@@ -301,7 +304,12 @@ export const VersionsList = ({
   return (
     <div className="flex items-center gap-2">
       <VersionsDropdown
-        {...{ versions, showVersionsMenu, setShowVersionsMenu }}
+        {...{
+          versions,
+          showVersionsMenu,
+          setShowVersionsMenu,
+          onSelectVersion,
+        }}
       />
       <span className="self-baseline whitespace-nowrap rounded bg-mlfs-hlYellow p-1 font-medium uppercase leading-none">
         {latest_pcr_id ? `Version ${version}: ${status}` : 'Latest'}
@@ -315,11 +323,13 @@ export const VersionsDropdown = ({
   showVersionsMenu,
   setShowVersionsMenu,
   getVersionHref,
+  onSelectVersion,
 }: {
   versions: PCRVersion[]
   showVersionsMenu: boolean
   setShowVersionsMenu: Dispatch<SetStateAction<boolean>>
   getVersionHref?: (id: number) => string
+  onSelectVersion?: (href: string) => void
 }) => {
   const { project_id } = useParams<Record<string, string>>()
 
@@ -349,26 +359,36 @@ export const VersionsDropdown = ({
       >
         {[...versions]
           .reverse()
-          .map(({ id, version, status, latest_pcr_id }) => (
-            <Link
-              key={id}
-              href={
-                getVersionHref ? getVersionHref(id) : `/pcr/${project_id}/${id}`
-              }
-              className="flex items-center gap-x-2 rounded-none px-2 py-2 text-black no-underline hover:bg-primary hover:text-white"
-            >
-              <div className="flex items-center justify-between gap-2 whitespace-nowrap hover:text-white">
-                <div className="ml-1">
-                  Version {version}: {status}
+          .map(({ id, version, status, latest_pcr_id }) => {
+            const href = getVersionHref
+              ? getVersionHref(id)
+              : `/pcr/${project_id}/${id}`
+
+            return (
+              <Link
+                key={id}
+                href={href}
+                onClick={(event: MouseEvent<HTMLElement>) => {
+                  if (onSelectVersion) {
+                    event.preventDefault()
+                    onSelectVersion(href)
+                  }
+                }}
+                className="flex items-center gap-x-2 rounded-none px-2 py-2 text-black no-underline hover:bg-primary hover:text-white"
+              >
+                <div className="flex items-center justify-between gap-2 whitespace-nowrap hover:text-white">
+                  <div className="ml-1">
+                    Version {version}: {status}
+                  </div>
+                  {!latest_pcr_id && (
+                    <span className="mx-1 rounded-md bg-gray-400 p-1 text-xs uppercase text-white">
+                      Latest
+                    </span>
+                  )}
                 </div>
-                {!latest_pcr_id && (
-                  <span className="mx-1 rounded-md bg-gray-400 p-1 text-xs uppercase text-white">
-                    Latest
-                  </span>
-                )}
-              </div>
-            </Link>
-          ))}
+              </Link>
+            )
+          })}
       </div>
     </div>
   )

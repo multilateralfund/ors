@@ -42,6 +42,7 @@ const PCREditActionButtons = ({ setIsLoading }: PCRActionButtons) => {
       {isCancelModalOpen && setIsCancelModalOpen && (
         <CancelWarningModal
           mode="PCR updating"
+          url="/pcr"
           isModalOpen={isCancelModalOpen}
           setIsModalOpen={setIsCancelModalOpen}
         />
