@@ -1,16 +1,21 @@
-import { useContext, useEffect } from 'react'
+import { useContext, useEffect, useState } from 'react'
 
 import Loading from '@ors/components/theme/Loading/Loading'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
+import LastTrancheIndicatorsModal from './LastTrancheIndicatorsModal'
 import PCRRecoveryDialog from '../PCRSubmission/PCRRecoveryDialog'
 import PCRHeader from '../PCRSubmission/PCRHeader'
 import PCRForm from '../PCRSubmission/PCRForm'
+import { PCRLastTrancheErrorType } from '../interfaces'
+import { getLastTrancheError } from '../utils'
 import useVisibilityChange from '@ors/hooks/useVisibilityChange'
 
-import { Redirect } from 'wouter'
+import { Redirect, useLocation } from 'wouter'
 import { map } from 'lodash'
 
 const PCRCreateWrapper = () => {
+  const [_, setLocation] = useLocation()
+
   const {
     pcrMetaproject,
     pcrDefaultData,
@@ -21,6 +26,25 @@ const PCRCreateWrapper = () => {
   } = useContext(PCRDataContext)
   const { data, loading } = pcrMetaproject
   const impactIndicators = pcrDefaultData.data?.impact_indicators
+
+  const [lastTrancheError, setLastTrancheError] =
+    useState<PCRLastTrancheErrorType | null>(null)
+
+  useEffect(() => {
+    const error = pcrDefaultData.error
+
+    if (typeof error?.json !== 'function') {
+      return
+    }
+
+    error
+      .clone()
+      .json()
+      .then((errorData: any) =>
+        setLastTrancheError(getLastTrancheError(errorData)),
+      )
+      .catch(() => {})
+  }, [pcrDefaultData.error])
 
   useEffect(() => {
     if (!data) return
@@ -83,7 +107,16 @@ const PCRCreateWrapper = () => {
         className="!fixed bg-action-disabledBackground"
         active={loading}
       />
-      {!loading && !!data && pcrDefaultData.loaded && <PCRRecoveryDialog />}
+      {lastTrancheError && (
+        <LastTrancheIndicatorsModal
+          lastTrancheError={lastTrancheError}
+          onClose={() => setLocation('/pcr')}
+          closeLabel="Back to PCRs"
+        />
+      )}
+      {!loading && !!data && pcrDefaultData.loaded && !pcrDefaultData.error && (
+        <PCRRecoveryDialog />
+      )}
       <PCRHeader mode="add" />
       <PCRForm mode="add" />
     </>
