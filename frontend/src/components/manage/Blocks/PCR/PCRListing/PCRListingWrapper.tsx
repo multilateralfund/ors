@@ -102,7 +102,12 @@ const getInitialState = () => {
     view,
   )
 
-  return { view, filters, params: getParams(filters, view) }
+  return {
+    view,
+    filters,
+    params: getParams(filters, view),
+    pcrStatuses: stored.pcrStatuses ?? {},
+  }
 }
 
 const PCRListingWrapper = () => {
@@ -117,17 +122,18 @@ const PCRListingWrapper = () => {
   const [pcrId, setPcrId] = useState<number | null>(null)
   const [pcrEditable, setPcrEditable] = useState(false)
   const [isBulkExtractionOpen, setIsBulkExtractionOpen] = useState(false)
-  const [filters, setFilters] = useState<Record<string, any>>(
-    initialState.filters,
-  )
+  const [filters, setFilters] = useState(initialState.filters)
+  const [pcrStatuses, setPcrStatuses] = useState(initialState.pcrStatuses)
+
   const key = useMemo(() => JSON.stringify(filters), [filters])
 
   useEffect(() => {
     updateLocalStorage(PCR_LISTING_STORAGE_KEY, {
       view,
       filters: omit(filters, notStoredFilters),
+      pcrStatuses,
     })
-  }, [view, filters])
+  }, [view, filters, pcrStatuses])
 
   const pcrProjects = useGetPCRProjects(initialState.params)
   const { loading, setParams, params, count } = pcrProjects
@@ -185,7 +191,16 @@ const PCRListingWrapper = () => {
     setPcrId(null)
     setPcrEditable(false)
 
-    const viewFilters = keepViewPcrStatuses(filters, value)
+    const updatedPcrStatuses = {
+      ...pcrStatuses,
+      [view]: filters.pcr_status ?? [],
+    }
+    const viewFilters = keepViewPcrStatuses(
+      { ...filters, pcr_status: updatedPcrStatuses[value] ?? [] },
+      value,
+    )
+
+    setPcrStatuses(updatedPcrStatuses)
 
     handleFilterChange({
       pcr_submitted: [getPcrSubmittedOpt(value)],
