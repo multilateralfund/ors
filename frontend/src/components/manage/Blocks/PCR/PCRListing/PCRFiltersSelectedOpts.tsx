@@ -1,4 +1,3 @@
-import { ViewSelectorValuesType } from '@ors/components/manage/Blocks/BusinessPlans/types'
 import {
   displaySearchTerm,
   displaySelectedOption,
@@ -8,7 +7,7 @@ import {
   formatEntity,
 } from '@ors/components/manage/Blocks/ProjectsListing/utils'
 import { initialFilters, initialParams, pcrFieldsMapping } from '../constants'
-import { PCRFiltersProps } from '../interfaces'
+import { PCRFiltersProps, PCRListingViewType } from '../interfaces'
 import { getPcrHiddenFilters } from '../utils'
 
 import { Typography } from '@mui/material'
@@ -24,7 +23,7 @@ const PCRFiltersSelectedOpts = ({
   handleParamsChange,
   view,
 }: PCRFiltersProps & {
-  view: ViewSelectorValuesType | null
+  view: PCRListingViewType
 }) => {
   const hiddenFilters = getPcrHiddenFilters(view)
   const visibleFilters: Record<string, any> = omit(filters, hiddenFilters)
