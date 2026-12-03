@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import HeaderTitle from '@ors/components/theme/Header/HeaderTitle'
 import Loading from '@ors/components/theme/Loading/Loading'
+import CustomLink from '@ors/components/ui/Link/Link'
 import { PageHeading } from '@ors/components/ui/Heading/Heading'
 import {
   RedirectBackButton,
@@ -9,12 +10,13 @@ import {
   SubmitButton,
 } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import PermissionsContext from '@ors/contexts/PermissionsContext'
+import LastTrancheIndicatorsModal from '../PCRCreate/LastTrancheIndicatorsModal'
 import PCRBulkExtractionModal from './PCRBulkExtractionModal'
 import PCRFiltersSelectedOpts from './PCRFiltersSelectedOpts'
 import PCRFilters from './PCRFilters'
 import PCRTable from './PCRTable'
-import { PCRListingViewType } from '../interfaces'
-import { getPcrHiddenFilters } from '../utils'
+import { PCRListingViewType, PCRLastTrancheErrorType } from '../interfaces'
+import { getPcrHiddenFilters, getLastTrancheError } from '../utils'
 import {
   initialFilters,
   PCR_LISTING_STORAGE_KEY,
@@ -24,9 +26,15 @@ import {
 import { useGetPCRProjects } from '../hooks/useGetPCRProjects'
 import { useGetPcrFilters } from '../hooks/useGetPcrFilters'
 import { loadLocalStorage, updateLocalStorage } from '@ors/storage'
+import { formatApiUrl } from '@ors/helpers'
 
 import { filter, includes, map, mapValues, omit, upperFirst } from 'lodash'
-import { ToggleButtonGroup, ToggleButton } from '@mui/material'
+import { useLocation } from 'wouter'
+import {
+  ToggleButtonGroup,
+  ToggleButton,
+  CircularProgress,
+} from '@mui/material'
 
 const views: PCRListingViewType[] = ['projects', 'drafts', 'completed']
 
@@ -112,16 +120,19 @@ const getInitialState = () => {
 
 const PCRListingWrapper = () => {
   const form = useRef<any>()
+  const [_, setLocation] = useLocation()
 
   const { canEditPCR } = useContext(PermissionsContext)
 
   const [initialState] = useState(getInitialState)
-
   const [view, setView] = useState<PCRListingViewType>(initialState.view)
   const [projectId, setProjectId] = useState<number | null>(null)
   const [pcrId, setPcrId] = useState<number | null>(null)
   const [pcrEditable, setPcrEditable] = useState(false)
   const [isBulkExtractionOpen, setIsBulkExtractionOpen] = useState(false)
+  const [isCheckingPcr, setIsCheckingPcr] = useState(false)
+  const [lastTrancheError, setLastTrancheError] =
+    useState<PCRLastTrancheErrorType | null>(null)
   const [filters, setFilters] = useState(initialState.filters)
   const [pcrStatuses, setPcrStatuses] = useState(initialState.pcrStatuses)
 
@@ -185,6 +196,32 @@ const PCRListingWrapper = () => {
     handleParamsChange,
   }
 
+  const raisePCR = async () => {
+    setIsCheckingPcr(true)
+
+    try {
+      const response = await fetch(
+        formatApiUrl(
+          `api/project-completion-reports/create/?meta_project_id=${projectId}`,
+        ),
+        { credentials: 'include' },
+      )
+
+      const data = await response.json().catch(() => null)
+      const error = response.ok ? null : getLastTrancheError(data)
+
+      if (error) {
+        setLastTrancheError(error)
+        return
+      }
+    } catch {
+    } finally {
+      setIsCheckingPcr(false)
+    }
+
+    setLocation(`/pcr/${projectId}/create`)
+  }
+
   const handleChangeViewSelector = (value: PCRListingViewType) => {
     setView(value)
     setProjectId(null)
@@ -231,12 +268,17 @@ const PCRListingWrapper = () => {
               />
             )}
             {view === 'projects' ? (
-              <CreateButton
-                title="Raise a PCR"
-                href={`/pcr/${projectId}/create`}
-                isDisabled={!canEditPCR || !projectId || !!pcrId}
-                className="!mb-0"
-              />
+              <CustomLink
+                className="h-10 min-w-[6.25rem] text-nowrap px-4 py-2 text-lg uppercase"
+                href={null}
+                onClick={raisePCR}
+                disabled={!canEditPCR || !projectId || !!pcrId || isCheckingPcr}
+                variant="contained"
+                color="secondary"
+                button
+              >
+                Raise a PCR
+              </CustomLink>
             ) : (
               <CreateButton
                 title="Edit PCR"
@@ -245,9 +287,22 @@ const PCRListingWrapper = () => {
                 className="!mb-0"
               />
             )}
+            {isCheckingPcr && (
+              <CircularProgress
+                color="inherit"
+                size="30px"
+                className="ml-1.5"
+              />
+            )}
           </div>
         </div>
       </HeaderTitle>
+      {lastTrancheError && (
+        <LastTrancheIndicatorsModal
+          lastTrancheError={lastTrancheError}
+          onClose={() => setLastTrancheError(null)}
+        />
+      )}
       {isBulkExtractionOpen && (
         <PCRBulkExtractionModal
           open={isBulkExtractionOpen}

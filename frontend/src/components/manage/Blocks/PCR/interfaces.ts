@@ -323,6 +323,19 @@ export type FieldHandler = (
 
 export type PCRActionButtons = { setIsLoading: (isLoading: boolean) => void }
 
+export type PCRLastTrancheType = {
+  id: number
+  code: string | null
+  title: string
+  tranche: number | null
+  missing_indicators: { field: string; label: string }[]
+}
+
+export type PCRLastTrancheErrorType = {
+  error: string
+  last_tranche_projects: PCRLastTrancheType[]
+}
+
 export type PCRRecoveryData = {
   data: PCRData
   removedEntries: Record<string, any>

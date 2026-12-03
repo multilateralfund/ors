@@ -34,6 +34,7 @@ import {
   PCRSdgsData,
   PCRSupportingEvidencesData,
   FormattedSupportingEvidencesData,
+  PCRLastTrancheErrorType,
   OptionsType,
 } from './interfaces'
 import { useGetPCRDefaults } from './hooks/useGetPCRDefaults'
@@ -937,3 +938,8 @@ export const getSubstanceClassName = (substance: string) => {
     'border-current': !!substance && !isHCFC && !isHFC,
   })
 }
+
+export const getLastTrancheError = (
+  data: any,
+): PCRLastTrancheErrorType | null =>
+  Array.isArray(data?.last_tranche_projects) ? data : null

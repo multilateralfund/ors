@@ -16,6 +16,7 @@ RUN apt-get update \
         libpangoft2-1.0-0 \
         libharfbuzz-subset0 \
         fonts-liberation \
+        fonts-dejavu-core \
         media-types \
         wait-for-it \
     && rm -rf /var/lib/apt/lists/*

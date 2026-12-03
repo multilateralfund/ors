@@ -29,6 +29,7 @@ from core.api.pcr_impact_indicators import (
     build_impact_indicators,
     represent_impact_indicators,
 )
+from core.api.pcr_last_tranche import get_last_tranche_error
 from core.api.pcr_phase_out import get_pcr_phase_out
 from core.api.permissions import (
     DenyAll,
@@ -569,6 +570,9 @@ class PCRProjectViewSet(
                 self.filter_pcr_permissions_queryset(PCR.objects.really_all()),
                 pk=pcr_id,
             )
+        elif error := get_last_tranche_error(meta_project):
+            # A new PCR can't be raised until the last tranche indicators are filled
+            return Response(error, status=status.HTTP_400_BAD_REQUEST)
         initial_data = self._build_initial_data(meta_project, pcr)
         return Response(initial_data)
 
@@ -616,6 +620,8 @@ class PCRProjectViewSet(
                 {"error": "You do not have access to this meta project."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        if error := get_last_tranche_error(serializer.validated_data["meta_project"]):
+            return Response(error, status=status.HTTP_400_BAD_REQUEST)
         serializer.save()
         headers = self.get_success_headers(serializer.data)
         return Response(

@@ -4,8 +4,9 @@ import CancelWarningModal from '@ors/components/manage/Blocks/ProjectsListing/Pr
 import { SubmitButton } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import { CancelLinkButton } from '@ors/components/ui/Button/Button'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
-import { PCRActionButtons } from '../interfaces'
-import { getFormData } from '../utils'
+import LastTrancheIndicatorsModal from './LastTrancheIndicatorsModal'
+import { PCRActionButtons, PCRLastTrancheErrorType } from '../interfaces'
+import { getFormData, getLastTrancheError } from '../utils'
 import { formatApiUrl } from '@ors/helpers'
 
 import { enqueueSnackbar } from 'notistack'
@@ -27,6 +28,8 @@ const PCRCreateActionButtons = ({ setIsLoading }: PCRActionButtons) => {
   const metaProjectId = pcrMetaproject.data?.id
 
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
+  const [lastTrancheError, setLastTrancheError] =
+    useState<PCRLastTrancheErrorType | null>(null)
 
   const isSaveDisabled = !metaProjectId
 
@@ -59,6 +62,13 @@ const PCRCreateActionButtons = ({ setIsLoading }: PCRActionButtons) => {
       const data = await response.json().catch(() => null)
 
       if (!response.ok) {
+        const lastTrancheError = getLastTrancheError(data)
+
+        if (lastTrancheError) {
+          setLastTrancheError(lastTrancheError)
+          return
+        }
+
         setErrors(data)
 
         throw data ?? { message: 'An error occurred' }
@@ -96,6 +106,12 @@ const PCRCreateActionButtons = ({ setIsLoading }: PCRActionButtons) => {
         isDisabled={isSaveDisabled}
         className="!py-2"
       />
+      {lastTrancheError && (
+        <LastTrancheIndicatorsModal
+          lastTrancheError={lastTrancheError}
+          onClose={() => setLastTrancheError(null)}
+        />
+      )}
       {isCancelModalOpen && (
         <CancelWarningModal
           mode="PCR creation"
