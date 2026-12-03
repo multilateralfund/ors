@@ -22,6 +22,7 @@ import {
 import {
   PCRData,
   PCRImpactIndicatorType,
+  PCRListingViewType,
   PCRAlternativeTechnologyType,
   PCREnterpriseType,
   PCREquipmentType,
@@ -857,15 +858,15 @@ export const mergeSaveErrors = (
     },
   )
 
-export const getPcrHiddenFilters = (view: 'list' | 'table' | null) =>
-  view === 'table'
-    ? ['pcr_due']
-    : [
+export const getPcrHiddenFilters = (view: PCRListingViewType) =>
+  view === 'projects'
+    ? [
         'pcr_status',
         'pcr_submission_date_after',
         'pcr_submission_date_before',
         'pcr_submission_year',
       ]
+    : ['pcr_due', 'ad_hoc_pcr']
 
 export const isProjectNotApproved = (project?: ProjectType) =>
   !!project?.submission_status && project.submission_status !== 'Approved'

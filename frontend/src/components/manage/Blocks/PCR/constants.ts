@@ -1,3 +1,5 @@
+import { PCRListingViewType } from './interfaces'
+
 export const initialFilters = { offset: 0, limit: 50 }
 
 export const PCR_LISTING_STORAGE_KEY = 'pcrListing'
@@ -144,6 +146,12 @@ export const booleanFieldsOpts = [
   { id: 'Yes', name: 'Yes' },
   { id: 'No', name: 'No' },
 ]
+
+export const pcrStatusesByView: Record<PCRListingViewType, string[]> = {
+  projects: [],
+  drafts: ['Draft', 'Revision'],
+  completed: ['Submitted', 'Endorsed'],
+}
 
 export const completedOnlyOpts = [
   { id: 'Yes', name: 'Completed' },

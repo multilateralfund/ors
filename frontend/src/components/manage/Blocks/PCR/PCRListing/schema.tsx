@@ -1,8 +1,7 @@
 import Link from '@ors/components/ui/Link/Link'
-import { ViewSelectorValuesType } from '@ors/components/manage/Blocks/BusinessPlans/types'
 import { formatDate } from '@ors/components/manage/Blocks/AnnualProgressReport/utils'
 import { LegacyPCRIcon } from '../PCRArchive/PCRArchiveTabs/ArchiveHelperComponents'
-import { PCRUpdatedMetaproject } from '../interfaces'
+import { PCRListingViewType, PCRUpdatedMetaproject } from '../interfaces'
 import { pcrFieldsMapping } from '../constants'
 
 import { MdExpandLess, MdExpandMore } from 'react-icons/md'
@@ -79,7 +78,7 @@ const getColumnDefs = (
   setProjectId: (id: number | null) => void,
   setPcrId: (id: number | null) => void,
   setPcrEditable: (editable: boolean) => void,
-  view: ViewSelectorValuesType | null,
+  view: PCRListingViewType,
   canEditPCR: boolean,
 ) => ({
   columnDefs: [
@@ -118,7 +117,9 @@ const getColumnDefs = (
                 ) : (
                   <div className="w-4 shrink-0" />
                 )}
-                {(view === 'list' ? canEditPCR : props.data.pcr_editable) && (
+                {(view === 'projects'
+                  ? canEditPCR
+                  : props.data.pcr_editable) && (
                   <Checkbox
                     checked={projectId == props.data.metaprojectId}
                     onChange={(event) => {
@@ -146,7 +147,8 @@ const getColumnDefs = (
                 {props.value}
               </span>
             )}
-            {view === 'table' && (
+            {view === 'drafts' && <div className="min-w-14 shrink-0" />}
+            {view === 'completed' && (
               <div className="flex min-w-14 shrink-0 items-center justify-end gap-1">
                 {props.data.pcr_approved_in_latest_meeting && (
                   <Tooltip
@@ -160,7 +162,7 @@ const getColumnDefs = (
                 {!props.data.pcr_id && pcrId && <LegacyPCRIcon />}
               </div>
             )}
-            {view === 'list' && (
+            {view === 'projects' && (
               <div className="flex min-w-14 shrink-0 items-center justify-end gap-1">
                 {props.data.ad_hoc_pcr && (
                   <Tooltip title="Ad-hoc PCR" placement="top" arrow>
@@ -195,7 +197,7 @@ const getColumnDefs = (
       cellClass: 'ag-text-center ag-cell-ellipsed ag-cell-centered',
       minWidth: 80,
     },
-    ...(view === 'table'
+    ...(view !== 'projects'
       ? [
           {
             headerName: 'PCR status',
@@ -240,7 +242,7 @@ const getColumnDefs = (
       tooltipField: 'subsectors',
       minWidth: 200,
     },
-    ...(view === 'table'
+    ...(view !== 'projects'
       ? [
           {
             headerName: pcrFieldsMapping.pcr_submission_date,

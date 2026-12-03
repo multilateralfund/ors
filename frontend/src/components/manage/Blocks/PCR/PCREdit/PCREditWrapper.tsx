@@ -2,6 +2,7 @@ import { useContext, useEffect } from 'react'
 
 import Loading from '@ors/components/theme/Loading/Loading'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
+import PCRRecoveryDialog from '../PCRSubmission/PCRRecoveryDialog'
 import PCRHeader from '../PCRSubmission/PCRHeader'
 import PCRForm from '../PCRSubmission/PCRForm'
 import { initialOverviewData } from '../constants'
@@ -164,6 +165,7 @@ const PCREditWrapper = () => {
         className="!fixed bg-action-disabledBackground"
         active={loading}
       />
+      {!loading && !!pcr.data && <PCRRecoveryDialog />}
       <PCRHeader mode="edit" />
       <PCRForm mode="edit" />
     </>

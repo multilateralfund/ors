@@ -2,7 +2,6 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import HeaderTitle from '@ors/components/theme/Header/HeaderTitle'
 import Loading from '@ors/components/theme/Loading/Loading'
-import { ViewSelectorValuesType } from '@ors/components/manage/Blocks/BusinessPlans/types'
 import { PageHeading } from '@ors/components/ui/Heading/Heading'
 import {
   RedirectBackButton,
@@ -14,39 +13,54 @@ import PCRBulkExtractionModal from './PCRBulkExtractionModal'
 import PCRFiltersSelectedOpts from './PCRFiltersSelectedOpts'
 import PCRFilters from './PCRFilters'
 import PCRTable from './PCRTable'
+import { PCRListingViewType } from '../interfaces'
 import { getPcrHiddenFilters } from '../utils'
 import {
   initialFilters,
   PCR_LISTING_STORAGE_KEY,
+  pcrStatusesByView,
   booleanFieldsOpts,
 } from '../constants'
 import { useGetPCRProjects } from '../hooks/useGetPCRProjects'
 import { useGetPcrFilters } from '../hooks/useGetPcrFilters'
 import { loadLocalStorage, updateLocalStorage } from '@ors/storage'
 
+import { filter, includes, map, mapValues, omit, upperFirst } from 'lodash'
 import { ToggleButtonGroup, ToggleButton } from '@mui/material'
-import { map, mapValues, omit } from 'lodash'
 
-const viewOptions: { value: ViewSelectorValuesType; label: string }[] = [
-  { value: 'list', label: 'Not completed PCRs' },
-  { value: 'table', label: 'Completed PCRs' },
-]
+const views: PCRListingViewType[] = ['projects', 'drafts', 'completed']
 
 const notStoredFilters = ['offset', 'limit', 'pcr_submitted']
 
-const getPcrSubmittedOpt = (view: ViewSelectorValuesType | null) =>
-  view === 'table' ? booleanFieldsOpts[0] : booleanFieldsOpts[1]
+const getPcrSubmittedOpt = (view: PCRListingViewType) =>
+  view === 'projects' ? booleanFieldsOpts[1] : booleanFieldsOpts[0]
 
-const getOrdering = (view: ViewSelectorValuesType | null) =>
-  view === 'list' ? '-pcr_due' : 'umbrella_code'
+const getOrdering = (view: PCRListingViewType) =>
+  view === 'projects' ? '-pcr_due' : 'umbrella_code'
 
-const getParams = (
-  filters: Record<string, any>,
-  view: ViewSelectorValuesType | null,
+const isViewPcrStatus = (view: PCRListingViewType, status: string) =>
+  includes(pcrStatusesByView[view], status)
+
+const getPcrStatusParam = (
+  view: PCRListingViewType,
+  value: string | string[],
 ) => {
+  if (view === 'projects') {
+    return ''
+  }
+
+  const statuses = filter(
+    Array.isArray(value) ? value : (value ?? '').split(','),
+    (status) => isViewPcrStatus(view, status),
+  )
+
+  return (statuses.length > 0 ? statuses : pcrStatusesByView[view]).join(',')
+}
+
+const getParams = (filters: Record<string, any>, view: PCRListingViewType) => {
   const hiddenFilters = getPcrHiddenFilters(view)
 
-  return {
+  const params: Record<string, any> = {
     ...mapValues(
       omit(filters, notStoredFilters) as Record<string, any>,
       (value: any, field: string) =>
@@ -60,17 +74,40 @@ const getParams = (
     pcr_submitted: getPcrSubmittedOpt(view).id,
     ordering: getOrdering(view),
   }
+
+  return { ...params, pcr_status: getPcrStatusParam(view, params.pcr_status) }
 }
+
+const keepViewPcrStatuses = (
+  filters: Record<string, any>,
+  view: PCRListingViewType,
+) => ({
+  ...filters,
+  pcr_status: filter(filters.pcr_status, ({ id }) => isViewPcrStatus(view, id)),
+})
 
 const getInitialState = () => {
   const stored = loadLocalStorage(PCR_LISTING_STORAGE_KEY) ?? {}
-  const filters = {
-    ...omit(stored.filters ?? {}, notStoredFilters),
-    ...initialFilters,
-    pcr_submitted: [getPcrSubmittedOpt('list')],
-  }
 
-  return { filters, params: getParams(filters, 'list') }
+  const view: PCRListingViewType = includes(views, stored.view)
+    ? stored.view
+    : 'projects'
+
+  const filters = keepViewPcrStatuses(
+    {
+      ...omit(stored.filters ?? {}, notStoredFilters),
+      ...initialFilters,
+      pcr_submitted: [getPcrSubmittedOpt(view)],
+    },
+    view,
+  )
+
+  return {
+    view,
+    filters,
+    params: getParams(filters, view),
+    pcrStatuses: stored.pcrStatuses ?? {},
+  }
 }
 
 const PCRListingWrapper = () => {
@@ -80,21 +117,23 @@ const PCRListingWrapper = () => {
 
   const [initialState] = useState(getInitialState)
 
-  const [view, setView] = useState<ViewSelectorValuesType | null>('list')
+  const [view, setView] = useState<PCRListingViewType>(initialState.view)
   const [projectId, setProjectId] = useState<number | null>(null)
   const [pcrId, setPcrId] = useState<number | null>(null)
   const [pcrEditable, setPcrEditable] = useState(false)
   const [isBulkExtractionOpen, setIsBulkExtractionOpen] = useState(false)
-  const [filters, setFilters] = useState<Record<string, any>>(
-    initialState.filters,
-  )
+  const [filters, setFilters] = useState(initialState.filters)
+  const [pcrStatuses, setPcrStatuses] = useState(initialState.pcrStatuses)
+
   const key = useMemo(() => JSON.stringify(filters), [filters])
 
   useEffect(() => {
     updateLocalStorage(PCR_LISTING_STORAGE_KEY, {
+      view,
       filters: omit(filters, notStoredFilters),
+      pcrStatuses,
     })
-  }, [filters])
+  }, [view, filters, pcrStatuses])
 
   const pcrProjects = useGetPCRProjects(initialState.params)
   const { loading, setParams, params, count } = pcrProjects
@@ -110,7 +149,9 @@ const PCRListingWrapper = () => {
     sector: filterOptions?.sector ?? [],
     category: filterOptions?.category ?? [],
     status: filterOptions?.status ?? [],
-    pcr_status: filterOptions?.pcr_status ?? [],
+    pcr_status: filter(filterOptions?.pcr_status, ({ id }) =>
+      isViewPcrStatus(view, id),
+    ),
     pcr_due: filterOptions?.pcr_due ?? [],
     ad_hoc_pcr: filterOptions?.ad_hoc_pcr ?? [],
     pcr_submission_year: filterOptions?.pcr_submission_year ?? [],
@@ -120,9 +161,20 @@ const PCRListingWrapper = () => {
     setFilters((filters) => ({ ...filters, ...newFilters }))
   }
 
-  const handleParamsChange = (params: { [key: string]: any }) => {
-    setParams(params)
-    setParamsFilters(params)
+  const handleParamsChange = (
+    params: { [key: string]: any },
+    crtView: PCRListingViewType = view,
+  ) => {
+    const formattedParams =
+      'pcr_status' in params
+        ? {
+            ...params,
+            pcr_status: getPcrStatusParam(crtView, params.pcr_status),
+          }
+        : params
+
+    setParams(formattedParams)
+    setParamsFilters(formattedParams)
   }
 
   const filtersProps = {
@@ -133,14 +185,28 @@ const PCRListingWrapper = () => {
     handleParamsChange,
   }
 
-  const handleChangeViewSelector = (value: ViewSelectorValuesType) => {
+  const handleChangeViewSelector = (value: PCRListingViewType) => {
     setView(value)
     setProjectId(null)
     setPcrId(null)
     setPcrEditable(false)
 
-    handleFilterChange({ pcr_submitted: [getPcrSubmittedOpt(value)] })
-    handleParamsChange(getParams(filters, value))
+    const updatedPcrStatuses = {
+      ...pcrStatuses,
+      [view]: filters.pcr_status ?? [],
+    }
+    const viewFilters = keepViewPcrStatuses(
+      { ...filters, pcr_status: updatedPcrStatuses[value] ?? [] },
+      value,
+    )
+
+    setPcrStatuses(updatedPcrStatuses)
+
+    handleFilterChange({
+      pcr_submitted: [getPcrSubmittedOpt(value)],
+      pcr_status: viewFilters.pcr_status,
+    })
+    handleParamsChange(getParams(viewFilters, value), value)
   }
 
   return (
@@ -156,7 +222,7 @@ const PCRListingWrapper = () => {
             <PageHeading>Project Completion Reports</PageHeading>
           </div>
           <div className="ml-auto mt-auto flex flex-wrap items-center gap-3">
-            {view === 'table' && (
+            {view !== 'projects' && (
               <SubmitButton
                 title="Bulk extraction"
                 onSubmit={() => setIsBulkExtractionOpen(true)}
@@ -164,7 +230,7 @@ const PCRListingWrapper = () => {
                 className="!h-10 !text-lg"
               />
             )}
-            {view === 'list' ? (
+            {view === 'projects' ? (
               <CreateButton
                 title="Raise a PCR"
                 href={`/pcr/${projectId}/create`}
@@ -199,20 +265,20 @@ const PCRListingWrapper = () => {
               className="shrink-0 self-start"
               value={view}
               exclusive
-              onChange={(_, value: ViewSelectorValuesType | null) => {
+              onChange={(_, value: PCRListingViewType | null) => {
                 if (value) {
                   handleChangeViewSelector(value)
                 }
               }}
             >
-              {map(viewOptions, ({ value, label }) => (
+              {map(views, (crtView) => (
                 <ToggleButton
-                  key={value}
-                  value={value}
+                  key={crtView}
+                  value={crtView}
                   className="h-[2.25rem] whitespace-nowrap rounded-none border-primary bg-white px-4 text-base normal-case tracking-wide text-primary first:rounded-l-lg last:rounded-r-lg"
                   classes={{ selected: '!bg-primary !text-mlfs-hlYellow' }}
                 >
-                  {label}
+                  {upperFirst(crtView)}
                 </ToggleButton>
               ))}
             </ToggleButtonGroup>
