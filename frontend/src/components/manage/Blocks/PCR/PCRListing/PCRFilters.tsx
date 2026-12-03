@@ -1,10 +1,9 @@
 import DateRangePicker from '@ors/components/ui/DateRangePicker/DateRangePicker'
 import Field from '@ors/components/manage/Form/Field'
 import { SearchFilter } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
-import { ViewSelectorValuesType } from '@ors/components/manage/Blocks/BusinessPlans/types'
 import { getFilterOptions } from '@ors/components/manage/Utils/utilFunctions'
+import { PCRFiltersProps, PCRListingViewType } from '../interfaces'
 import { pcrFieldsMapping } from '../constants'
-import { PCRFiltersProps } from '../interfaces'
 
 import { IoChevronDown } from 'react-icons/io5'
 import { union } from 'lodash'
@@ -17,7 +16,7 @@ const PCRFilters = ({
   handleFilterChange,
   handleParamsChange,
 }: PCRFiltersProps & {
-  view: ViewSelectorValuesType | null
+  view: PCRListingViewType
 }) => {
   const defaultProps = {
     multiple: true,
@@ -92,19 +91,19 @@ const PCRFilters = ({
         />
       </form>
       <FieldFilter field="status" />
-      {view === 'table' && <FieldFilter field="pcr_status" />}
+      {view !== 'projects' && <FieldFilter field="pcr_status" />}
       <FieldFilter field="country" />
       <FieldFilter field="lead_agency" />
       <FieldFilter field="cluster" />
       <FieldFilter field="project_type" />
       <FieldFilter field="sector" />
       <FieldFilter field="category" />
-      {view === 'list' && <FieldFilter field="pcr_due" />}
-      <FieldFilter field="ad_hoc_pcr" />
-      {view === 'table' && (
+      {view === 'projects' && <FieldFilter field="pcr_due" />}
+      {view === 'projects' && <FieldFilter field="ad_hoc_pcr" />}
+      {view !== 'projects' && (
         <FieldFilter field="pcr_submission_year" width="w-[11rem]" />
       )}
-      {view === 'table' && (
+      {view !== 'projects' && (
         <DateRangePicker
           label="PCR submission date"
           start={filters.pcr_submission_date_after || ''}

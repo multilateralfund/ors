@@ -1,6 +1,5 @@
 import { Dispatch, SetStateAction, RefObject } from 'react'
 
-import { ViewSelectorValuesType } from '@ors/components/manage/Blocks/BusinessPlans/types'
 import { useGetPCRProjects } from './hooks/useGetPCRProjects'
 import { PCRMetaProjectType } from '@ors/types/api_projects'
 
@@ -10,6 +9,8 @@ export type PCRUpdatedMetaproject = PCRMetaProjectType & {
   metaprojectId: number
 }
 
+export type PCRListingViewType = 'projects' | 'drafts' | 'completed'
+
 export type PCRTableProps = {
   pcrProjects: ReturnType<typeof useGetPCRProjects>
   projectId: number | null
@@ -17,7 +18,7 @@ export type PCRTableProps = {
   setPcrId: (id: number | null) => void
   setPcrEditable: (editable: boolean) => void
   filters: Record<string, any>
-  view: ViewSelectorValuesType | null
+  view: PCRListingViewType
 }
 
 export type PCRFiltersProps = {
