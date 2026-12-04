@@ -224,7 +224,7 @@ const useMenuItems = () => {
       makeExternalNavItem('Project portfolio', '/our-work/project-portfolio'),
       makeExternalNavItem('Project analytics', '/our-work/project-analytics'),
       makeExternalNavItem('Country profiles', '/country-profiles'),
-      makeExternalNavItem('CP Data Center', '/our-work/cp-data-center'),
+      makeExternalNavItem('CP Data Centre', '/our-work/cp-data-center'),
       ...useInternalNavSections(),
       makeExternalNavItem(
         'Contributions',
