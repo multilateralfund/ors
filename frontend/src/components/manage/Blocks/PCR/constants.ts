@@ -1,4 +1,4 @@
-import { PCRListingViewType } from './interfaces'
+import { PCRFiltersViewType } from './interfaces'
 
 export const initialFilters = { offset: 0, limit: 50 }
 
@@ -147,15 +147,16 @@ export const booleanFieldsOpts = [
   { id: 'No', name: 'No' },
 ]
 
-export const pcrStatusesByView: Record<PCRListingViewType, string[]> = {
+export const pcrStatusesByView: Record<PCRFiltersViewType, string[]> = {
   projects: [],
   drafts: ['Draft', 'Revision'],
   completed: ['Submitted', 'Endorsed'],
+  log: ['Draft', 'Revision', 'Submitted', 'Endorsed'],
 }
 
 export const pcrStatusColors: Record<string, string> = {
   Draft: '#EE8E34',
-  Revision: '#EE8E34',
+  Revision: '#EE3939',
   Submitted: '#4191CD',
   Endorsed: '#36A41D',
 }

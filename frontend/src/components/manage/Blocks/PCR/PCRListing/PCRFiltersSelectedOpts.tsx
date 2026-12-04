@@ -7,7 +7,7 @@ import {
   formatEntity,
 } from '@ors/components/manage/Blocks/ProjectsListing/utils'
 import { initialFilters, initialParams, pcrFieldsMapping } from '../constants'
-import { PCRFiltersProps, PCRListingViewType } from '../interfaces'
+import { PCRFiltersProps, PCRFiltersViewType } from '../interfaces'
 import { getPcrHiddenFilters } from '../utils'
 
 import { Typography } from '@mui/material'
@@ -23,7 +23,7 @@ const PCRFiltersSelectedOpts = ({
   handleParamsChange,
   view,
 }: PCRFiltersProps & {
-  view: PCRListingViewType
+  view: PCRFiltersViewType
 }) => {
   const hiddenFilters = getPcrHiddenFilters(view)
   const visibleFilters: Record<string, any> = omit(filters, hiddenFilters)
