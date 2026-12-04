@@ -505,6 +505,7 @@ class PCRAdditionalComment(models.Model):
     """
 
     class Entity(models.TextChoices):
+        LEAD_AGENCY = "Lead agency", "Lead agency"
         COOPERATING_AGENCY = "Cooperating agency", "Cooperating agency"
         GOVERNMENT_NOU = "Government/NOU", "Government/NOU"
         ENTERPRISES = "Enterprises", "Enterprises"
