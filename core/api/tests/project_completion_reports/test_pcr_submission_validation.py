@@ -79,7 +79,6 @@ def test_empty_pcr_errors(empty_pcr, lead_agency):
         "financial_figures_status_explanation": REQUIRED,
         "addresses": REQUIRED,
         "project_goal_achieved": REQUIRED,
-        "project_goal_achieved_explanation": REQUIRED,
         "rating": REQUIRED,
         "rating_explanation": REQUIRED,
         "completed_by": REQUIRED,
@@ -108,6 +107,31 @@ def test_rating_other_requires_explanation(pcr):
     pcr.refresh_from_db()
 
     assert get_pcr_submission_errors(pcr) == {"rating_explanation_other": REQUIRED}
+
+
+def test_goal_not_achieved_requires_explanation(pcr):
+    PCR.objects.filter(pk=pcr.pk).update(
+        project_goal_achieved=PCR.ProjectGoalAchieved.NO,
+        project_goal_achieved_explanation="",
+    )
+    pcr.refresh_from_db()
+
+    assert get_pcr_submission_errors(pcr) == {
+        "project_goal_achieved_explanation": REQUIRED
+    }
+
+
+@pytest.mark.parametrize(
+    "goal_achieved", [PCR.ProjectGoalAchieved.YES, PCR.ProjectGoalAchieved.NA]
+)
+def test_goal_achieved_explanation_is_optional(pcr, goal_achieved):
+    PCR.objects.filter(pk=pcr.pk).update(
+        project_goal_achieved=goal_achieved,
+        project_goal_achieved_explanation=None,
+    )
+    pcr.refresh_from_db()
+
+    assert get_pcr_submission_errors(pcr) == {}
 
 
 def test_blank_text_is_missing(pcr):

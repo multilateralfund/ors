@@ -17,7 +17,6 @@ OVERVIEW_REQUIRED_FIELDS = [
     "financial_figures_status_explanation",
     "addresses",
     "project_goal_achieved",
-    "project_goal_achieved_explanation",
     "rating",
     "rating_explanation",
     "completed_by",
@@ -105,6 +104,9 @@ def _get_pcr_agency_ids(pcr, pcr_projects):
 
 def _get_overview_errors(pcr):
     required_fields = list(OVERVIEW_REQUIRED_FIELDS)
+    # the explanation is only required if not all the project goals were achieved
+    if pcr.project_goal_achieved == PCR.ProjectGoalAchieved.NO:
+        required_fields.append("project_goal_achieved_explanation")
     if pcr.rating == PCR.Rating.OTHER:
         required_fields.append("rating_explanation_other")
     errors = _get_missing_fields(pcr, required_fields)
