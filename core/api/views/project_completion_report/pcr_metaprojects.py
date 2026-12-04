@@ -214,13 +214,14 @@ class PCRMetaprojectsViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
-        if self.action in ["list", "retrieve"]:
+        if self.action in ["list", "retrieve", "submission_log"]:
             # used to set pcr_editable on serializer
             context["edit_queryset_ids"] = set(
                 filter_pcr_permissions(
                     self.request.user, PCR.objects.all(), results_for_edit=True
                 ).values_list("id", flat=True)
             )
+        if self.action in ["list", "retrieve"]:
             # used to highlight the PCRs approved for the most recent meeting
             context["latest_meeting_approval_period"] = (
                 get_latest_meeting_approval_period()
@@ -483,9 +484,13 @@ class PCRMetaprojectsViewSet(viewsets.ReadOnlyModelViewSet):
         queryset = self.get_submission_log_queryset(request.query_params)
         page = self.paginate_queryset(queryset)
         if page is not None:
-            serializer = PCRSubmissionLogSerializer(page, many=True)
+            serializer = PCRSubmissionLogSerializer(
+                page, many=True, context=self.get_serializer_context()
+            )
             return self.get_paginated_response(serializer.data)
-        serializer = PCRSubmissionLogSerializer(queryset, many=True)
+        serializer = PCRSubmissionLogSerializer(
+            queryset, many=True, context=self.get_serializer_context()
+        )
         return Response(serializer.data)
 
     @extend_schema(

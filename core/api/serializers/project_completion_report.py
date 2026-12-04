@@ -603,6 +603,14 @@ class PCRSubmissionLogSerializer(serializers.ModelSerializer):
     )
     current_status = serializers.CharField(source="pcr.status", read_only=True)
     current_version = serializers.IntegerField(source="pcr.version", read_only=True)
+    pcr_editable = serializers.SerializerMethodField(
+        help_text="Whether the current user can edit the PCR now"
+    )
+
+    def get_pcr_editable(self, obj) -> bool:
+        return obj.pcr.is_editable and obj.pcr_id in self.context.get(
+            "edit_queryset_ids", set()
+        )
 
     class Meta:
         model = PCRHistory
@@ -622,6 +630,7 @@ class PCRSubmissionLogSerializer(serializers.ModelSerializer):
             "user",
             "current_status",
             "current_version",
+            "pcr_editable",
         ]
 
 
