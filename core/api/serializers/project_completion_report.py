@@ -1417,6 +1417,8 @@ class PCRMetaProjectSerializer(serializers.ModelSerializer):
     country_id = serializers.IntegerField(read_only=True, source="country.id")
     lead_agency = serializers.SlugRelatedField("name", read_only=True)
     lead_agency_id = serializers.IntegerField(read_only=True, source="lead_agency.id")
+    cluster = serializers.SlugRelatedField("name", read_only=True)
+    cluster_id = serializers.IntegerField(read_only=True, allow_null=True)
 
     MYA_COMPLETED_STATUSES = ["Completed", "Transferred"]
 
@@ -1425,6 +1427,8 @@ class PCRMetaProjectSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "ad_hoc_pcr",
+            "cluster",
+            "cluster_id",
             "country",
             "country_id",
             "date_of_completion",

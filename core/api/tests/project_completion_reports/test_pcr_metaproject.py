@@ -128,6 +128,16 @@ class TestPCRMetaprojectsViewSet(BaseTest):
         assert response.status_code == 200
         assert len(response.data) == 2
         assert response.data[0]["id"] == projects[0].meta_project_id
+        clusters = {
+            meta_project["id"]: (meta_project["cluster"], meta_project["cluster_id"])
+            for meta_project in response.data
+        }
+        for project in projects[:2]:
+            meta_cluster = project.meta_project.cluster
+            assert clusters[project.meta_project_id] == (
+                meta_cluster.name,
+                meta_cluster.id,
+            )
 
     def test_retrieve_includes_inventory_calculated_project_values(
         self,

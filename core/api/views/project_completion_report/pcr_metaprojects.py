@@ -333,7 +333,7 @@ class PCRMetaprojectsViewSet(viewsets.ReadOnlyModelViewSet):
 
         queryset = (
             self._get_meta_projects_queryset(filtered_projects_qs)
-            .select_related("lead_agency", "old_pcr")
+            .select_related("cluster", "lead_agency", "old_pcr")
             .prefetch_related(prefetch, old_individual_pcr_prefetch)
             .order_by(*self._get_ordering(params))
         )

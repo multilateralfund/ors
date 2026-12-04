@@ -474,6 +474,15 @@ def test_send_pcr_notification_without_recipients(pcr):
     assert len(mail.outbox) == 0
 
 
+@pytest.fixture(name="only_test_meetings")
+def _only_test_meetings(pcr):
+    # the factories create meetings with random dates (e.g. for the pcr project),
+    # which would change the latest meeting approval period; they are cancelled,
+    # so only the meetings created by the test are used
+    Meeting.objects.update(status=Meeting.MeetingStatus.CANCELLED)
+    return pcr
+
+
 def _meeting(start, end=None, status=Meeting.MeetingStatus.COMPLETED):
     return MeetingFactory.create(date=start, end_date=end, status=status)
 
@@ -490,7 +499,7 @@ def _approved_in_latest_meeting(client, pcr, approval_date, status=PCR.Status.EN
     return row["approved_in_latest_meeting"]
 
 
-def test_list_approved_in_latest_meeting(client, admin_user, pcr):
+def test_list_approved_in_latest_meeting(client, admin_user, pcr, only_test_meetings):
     client.force_authenticate(user=admin_user)
     today = date.today()
     previous_end = today - timedelta(days=60)
@@ -515,7 +524,9 @@ def test_list_approved_in_latest_meeting(client, admin_user, pcr):
     )
 
 
-def test_list_approved_in_latest_meeting_edge_cases(client, admin_user, pcr):
+def test_list_approved_in_latest_meeting_edge_cases(
+    client, admin_user, pcr, only_test_meetings
+):
     client.force_authenticate(user=admin_user)
     today = date.today()
 
@@ -528,7 +539,9 @@ def test_list_approved_in_latest_meeting_edge_cases(client, admin_user, pcr):
     assert _approved_in_latest_meeting(client, pcr, today) is False
 
 
-def test_list_not_highlighted_when_sent_back_for_revision(client, admin_user, pcr):
+def test_list_not_highlighted_when_sent_back_for_revision(
+    client, admin_user, pcr, only_test_meetings
+):
     client.force_authenticate(user=admin_user)
     today = date.today()
     _meeting(today - timedelta(days=3))
