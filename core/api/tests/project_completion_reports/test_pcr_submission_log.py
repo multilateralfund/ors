@@ -231,6 +231,27 @@ def test_submission_log_agency_users_see_own_pcrs(client, pcr, lead_agency):
     assert {row["pcr_id"] for row in response.data} == {pcr.id, other_pcr.id}
 
 
+def test_submission_log_pcr_editable(client, pcr, lead_agency):
+    def _editable(user_client):
+        return [row["pcr_editable"] for row in user_client.get(LOG_URL).data]
+
+    inputter_client = _client(_user("PCR - Inputter", lead_agency))
+    viewer_client = _client(_user("PCR - Viewer", lead_agency))
+
+    assert _editable(inputter_client) == [True]
+    assert _editable(viewer_client) == [False]
+    # the secretariat can't edit a draft PCR
+    assert _editable(client) == [False]
+
+    # an endorsed PCR is not editable, in any of its events
+    submitter_client = _client(_user("PCR - Submitter", lead_agency))
+    _post(submitter_client, pcr, "submit")
+    _post(client, pcr, "endorse")
+    full_access_client = _client(_user("PCR - Full access"))
+    assert set(_editable(full_access_client)) == {False}
+    assert set(_editable(inputter_client)) == {False}
+
+
 def test_submission_log_anonymous(pcr):
     assert APIClient().get(LOG_URL).status_code == 403
 
