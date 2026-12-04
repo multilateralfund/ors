@@ -1,77 +1,8 @@
 from datetime import date
 
+from django.utils import timezone
+
 from core.api.export.base import BaseWriter
-
-
-class PCRSubmissionLogWriter(BaseWriter):
-    header_row_start_idx = 1
-
-    def __init__(self, wb):
-        headers = [
-            {
-                "id": "project_metacode",
-                "headerName": "Project metacode",
-                "method": lambda record: record.project.metacode,
-            },
-            {
-                "id": "project_code",
-                "headerName": "Project code",
-                "method": lambda record: record.project.code,
-            },
-            {
-                "id": "country",
-                "headerName": "Country",
-                "method": lambda record: (
-                    record.project.country.name if record.project.country else None
-                ),
-            },
-            {
-                "id": "cluster",
-                "headerName": "Cluster",
-                "method": lambda record: (
-                    record.project.cluster.name if record.project.cluster else None
-                ),
-            },
-            {
-                "id": "title",
-                "headerName": "Title",
-                "method": lambda record: record.project.title,
-                "column_width": 50,
-            },
-            {
-                "id": "initial_submission_date",
-                "headerName": "Initial submission date",
-                "method": lambda record: record.pcr.submission_date,
-                "type": "date",
-            },
-            {
-                "id": "revised_submission_date",
-                "headerName": "Revised submission date",
-                "method": lambda record: record.pcr.revised_submission_date,
-                "type": "date",
-            },
-            {
-                "id": "locked",
-                "headerName": "Locked",
-                "method": lambda record: "Yes" if record.pcr.is_locked else "No",
-            },
-        ]
-        sheet = wb.create_sheet("PCR submission log")
-        super().__init__(sheet, headers)
-
-    def write_data(self, data):
-        for row_idx, record in enumerate(data, start=self.header_row_end_idx + 1):
-            for header in self.headers.values():
-                value = header["method"](record)
-                if header.get("type") == "date" and value:
-                    value = value.strftime("%d.%m.%Y")
-
-                self._write_record_cell(
-                    row_idx,
-                    header["column"],
-                    value,
-                    align=header.get("align", "left"),
-                )
 
 
 class PCRDueWriter(BaseWriter):
@@ -169,5 +100,94 @@ class PCRDueWriter(BaseWriter):
                     row_idx,
                     header["column"],
                     value,
+                    align=header.get("align", "left"),
+                )
+
+
+def _user_display_name(user):
+    full_name = f"{user.first_name} {user.last_name}".strip()
+    return full_name or user.username
+
+
+class PCRSubmissionEventLogWriter(BaseWriter):
+    """
+    Writes the PCR submission log, one row per PCR history event
+    (PCRHistory instances, with the user and the PCR meta project selected).
+    """
+
+    header_row_start_idx = 1
+
+    def __init__(self, wb):
+        headers = [
+            {
+                "id": "date",
+                "headerName": "Date",
+                "method": lambda record: timezone.localtime(record.created_at).strftime(
+                    "%d.%m.%Y %H:%M"
+                ),
+                "column_width": 20,
+            },
+            {
+                "id": "metacode",
+                "headerName": "Metacode",
+                "method": lambda record: record.pcr.meta_project.umbrella_code,
+            },
+            {
+                "id": "country",
+                "headerName": "Country",
+                "method": lambda record: (
+                    record.pcr.meta_project.country.name
+                    if record.pcr.meta_project.country
+                    else None
+                ),
+            },
+            {
+                "id": "lead_agency",
+                "headerName": "Lead agency",
+                "method": lambda record: (
+                    record.pcr.meta_project.lead_agency.name
+                    if record.pcr.meta_project.lead_agency
+                    else None
+                ),
+            },
+            {
+                "id": "event",
+                "headerName": "Event",
+                "method": lambda record: record.description,
+                "column_width": 50,
+            },
+            {
+                "id": "status",
+                "headerName": "Status",
+                "method": lambda record: record.status,
+            },
+            {
+                "id": "version",
+                "headerName": "Version",
+                "method": lambda record: record.version,
+                "align": "center",
+            },
+            {
+                "id": "lock_action",
+                "headerName": "Locked/Unlocked",
+                "method": lambda record: record.lock_action,
+            },
+            {
+                "id": "user",
+                "headerName": "User",
+                "method": lambda record: _user_display_name(record.user),
+                "column_width": 25,
+            },
+        ]
+        sheet = wb.create_sheet("PCR submission log")
+        super().__init__(sheet, headers)
+
+    def write_data(self, data):
+        for row_idx, record in enumerate(data, start=self.header_row_end_idx + 1):
+            for header in self.headers.values():
+                self._write_record_cell(
+                    row_idx,
+                    header["column"],
+                    header["method"](record),
                     align=header.get("align", "left"),
                 )

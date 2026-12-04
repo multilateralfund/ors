@@ -8,7 +8,10 @@ import openpyxl
 from rest_framework.decorators import action
 from rest_framework import viewsets, filters, status
 from rest_framework.response import Response
-from core.api.export.project_completion_report import PCRDueWriter
+from core.api.export.project_completion_report import (
+    PCRDueWriter,
+    PCRSubmissionEventLogWriter,
+)
 from core.api.filters.project import (
     ProjectFilter,
     ProjectFilterBackend,
@@ -25,8 +28,10 @@ from core.api.serializers.pcr_export import (
     PCRExportSerializer,
 )
 from core.api.serializers.project_completion_report import (
+    HISTORY_DESCRIPTION_SAVE,
     PCRMetaProjectSerializer,
     PCRProjectSetAdHocOrPcrDueSerializer,
+    PCRSubmissionLogSerializer,
 )
 from core.api.utils import workbook_response
 from core.api.views.project_completion_report.utils import (
@@ -43,6 +48,7 @@ from core.models.project_completion_report import (
     OLD_PCR,
     PCR,
     PCRExport,
+    PCRHistory,
 )
 from core.tasks import run_pcr_export
 
@@ -183,6 +189,12 @@ class PCRMetaprojectsViewSet(viewsets.ReadOnlyModelViewSet):
         "meta_project__pcrs__learned_lessons__lessons__name",
     ]
     ORDERING_FIELDS = ["pcr_due", "umbrella_code"]
+    SUBMISSION_LOG_ORDERING_FIELDS = {
+        "created_at": "created_at",
+        "umbrella_code": "pcr__meta_project__umbrella_code",
+        "country": "pcr__meta_project__country__name",
+        "lead_agency": "pcr__meta_project__lead_agency__name",
+    }
 
     @property
     def permission_classes(self):
@@ -192,6 +204,8 @@ class PCRMetaprojectsViewSet(viewsets.ReadOnlyModelViewSet):
             "list_filters",
             "export_pcr_due",
             "export_pcrs",
+            "submission_log",
+            "export_submission_log",
         ]:
             return [HasPCRViewAccess]
         if self.action == "set_pcr_or_ad_hoc":
@@ -200,13 +214,14 @@ class PCRMetaprojectsViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
-        if self.action in ["list", "retrieve"]:
+        if self.action in ["list", "retrieve", "submission_log"]:
             # used to set pcr_editable on serializer
             context["edit_queryset_ids"] = set(
                 filter_pcr_permissions(
                     self.request.user, PCR.objects.all(), results_for_edit=True
                 ).values_list("id", flat=True)
             )
+        if self.action in ["list", "retrieve"]:
             # used to highlight the PCRs approved for the most recent meeting
             context["latest_meeting_approval_period"] = (
                 get_latest_meeting_approval_period()
@@ -249,6 +264,33 @@ class PCRMetaprojectsViewSet(viewsets.ReadOnlyModelViewSet):
         ]
         # The PCR due meta projects are listed first by default
         return [*(ordering or ["-pcr_due"]), "umbrella_code", "id"]
+
+    def _get_submission_log_ordering(self, params):
+        ordering = []
+        for field in params.get("ordering", "").replace(" ", "").split(","):
+            db_field = self.SUBMISSION_LOG_ORDERING_FIELDS.get(field.lstrip("-"))
+            if db_field:
+                ordering.append(f"-{db_field}" if field.startswith("-") else db_field)
+        # The most recent events are listed first by default
+        return [*(ordering or ["-created_at"]), "-id"]
+
+    def get_submission_log_queryset(self, params):
+        """
+        The PCR history events (except the saves) of the meta projects in the
+        listing, with the same filters.
+        """
+        filtered_projects_qs = self._get_filtered_projects_queryset(params)
+        meta_projects = self._get_meta_projects_queryset(filtered_projects_qs)
+        return (
+            PCRHistory.objects.filter(pcr__meta_project__in=meta_projects.values("id"))
+            .exclude(description=HISTORY_DESCRIPTION_SAVE)
+            .select_related(
+                "user",
+                "pcr__meta_project__country",
+                "pcr__meta_project__lead_agency",
+            )
+            .order_by(*self._get_submission_log_ordering(params))
+        )
 
     def get_queryset(self, params=None):
         if params is None:
@@ -413,6 +455,68 @@ class PCRMetaprojectsViewSet(viewsets.ReadOnlyModelViewSet):
         del wb[wb.sheetnames[0]]
 
         return workbook_response("PCR due", wb)
+
+    @extend_schema(
+        description="""
+        The PCR submission log: the history events of all the PCRs (created,
+        submitted, resubmitted, sent back for revision, endorsed), the saves are not
+        included. `status` and `version` are the ones the PCR had after the event.
+        The same filters as the listing are applied, so the users only see the
+        events of the PCRs they can access. Paginated with limit/offset.
+        """,
+        filters=True,
+        parameters=[
+            OpenApiParameter(
+                name="ordering",
+                location=OpenApiParameter.QUERY,
+                description=(
+                    "Comma separated fields to order by, prefixed with '-' for "
+                    "descending order: created_at, umbrella_code, country, "
+                    "lead_agency. Defaults to '-created_at' (the most recent first)."
+                ),
+                type=OpenApiTypes.STR,
+            ),
+        ],
+        responses={status.HTTP_200_OK: PCRSubmissionLogSerializer(many=True)},
+    )
+    @action(methods=["GET"], detail=False)
+    def submission_log(self, request, *args, **kwargs):
+        queryset = self.get_submission_log_queryset(request.query_params)
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = PCRSubmissionLogSerializer(
+                page, many=True, context=self.get_serializer_context()
+            )
+            return self.get_paginated_response(serializer.data)
+        serializer = PCRSubmissionLogSerializer(
+            queryset, many=True, context=self.get_serializer_context()
+        )
+        return Response(serializer.data)
+
+    @extend_schema(
+        description="""
+        Export the PCR submission log as xlsx, with the same filters and ordering.
+        Pagination is ignored.
+        """,
+        filters=True,
+        responses={
+            (
+                status.HTTP_200_OK,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ): OpenApiTypes.BINARY
+        },
+    )
+    @action(methods=["GET"], detail=False)
+    def export_submission_log(self, request, *args, **kwargs):
+        queryset = self.get_submission_log_queryset(request.query_params)
+
+        wb = openpyxl.Workbook()
+        PCRSubmissionEventLogWriter(wb).write(queryset)
+
+        # delete default sheet
+        del wb[wb.sheetnames[0]]
+
+        return workbook_response("PCR submission log", wb)
 
     @extend_schema(
         description="""

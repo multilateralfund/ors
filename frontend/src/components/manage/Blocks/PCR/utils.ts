@@ -22,7 +22,7 @@ import {
 import {
   PCRData,
   PCRImpactIndicatorType,
-  PCRListingViewType,
+  PCRFiltersViewType,
   PCRAlternativeTechnologyType,
   PCREnterpriseType,
   PCREquipmentType,
@@ -859,7 +859,7 @@ export const mergeSaveErrors = (
     },
   )
 
-export const getPcrHiddenFilters = (view: PCRListingViewType) =>
+export const getPcrHiddenFilters = (view: PCRFiltersViewType) =>
   view === 'projects'
     ? [
         'pcr_status',

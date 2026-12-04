@@ -16,7 +16,6 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework import serializers
-import openpyxl
 
 # pylint: disable=broad-exception-caught
 
@@ -49,8 +48,6 @@ from core.api.serializers.project_completion_report import (
     PCRUpdateSerializer,
     PCRVersionSerializer,
 )
-from core.api.export.project_completion_report import PCRSubmissionLogWriter
-from core.api.utils import workbook_response
 from core.api.views.project_completion_report.pcr_workflow import PCRWorkflowMixin
 from core.api.views.project_completion_report.utils import (
     filter_pcr_permissions,
@@ -226,7 +223,6 @@ class PCRProjectViewSet(
         if self.action in [
             "list",
             "list_filters",
-            "export",
             "retrieve",
             "versions",
             "download_supporting_evidence",
@@ -257,7 +253,7 @@ class PCRProjectViewSet(
                 return PCRVersionSerializer
             case "update" | "partial_update":
                 return PCRUpdateSerializer
-            case "list" | "export":
+            case "list":
                 return PCRProjectListSerializer
             case _:
                 raise ValueError(f"Unmapped or invalid action: '${self.action}'")
@@ -437,35 +433,6 @@ class PCRProjectViewSet(
             "pcr_due": self._get_pcr_due_values(queryset),
         }
         return Response(result)
-
-    @extend_schema(
-        description="""
-        Export the PCR submission log as xlsx. The same filters as the listing
-        are applied. Archived PCR versions are not included.
-        """,
-        responses={
-            (
-                status.HTTP_200_OK,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            ): OpenApiTypes.BINARY
-        },
-    )
-    @action(methods=["GET"], detail=False)
-    def export(self, request, *args, **kwargs):
-        # only the relations used by the writer, the listing ones are not needed
-        queryset = (
-            self.filter_queryset(self.get_queryset())
-            .select_related(None)
-            .select_related("pcr", "project__country", "project__cluster")
-            .prefetch_related(None)
-        )
-        wb = openpyxl.Workbook()
-        PCRSubmissionLogWriter(wb).write(queryset)
-
-        # delete default sheet
-        del wb[wb.sheetnames[0]]
-
-        return workbook_response("PCR submission log", wb)
 
     @staticmethod
     def _build_initial_data(meta_project, pcr):

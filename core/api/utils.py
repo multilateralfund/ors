@@ -216,11 +216,17 @@ def log_project_history(project, request_user, description):
 
 
 def log_pcr_history(pcr, request_user, description, lock_action=None):
+    """
+    Should be called after the PCR status/version change, as they are stored on
+    the history entry (used by the submission log).
+    """
     PCRHistory.objects.create(
         pcr=pcr,
         description=description,
         user=request_user,
         lock_action=lock_action,
+        status=pcr.status,
+        version=pcr.version,
     )
 
 

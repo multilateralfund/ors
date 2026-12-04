@@ -2,7 +2,7 @@ import DateRangePicker from '@ors/components/ui/DateRangePicker/DateRangePicker'
 import Field from '@ors/components/manage/Form/Field'
 import { SearchFilter } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import { getFilterOptions } from '@ors/components/manage/Utils/utilFunctions'
-import { PCRFiltersProps, PCRListingViewType } from '../interfaces'
+import { PCRFiltersProps, PCRFiltersViewType } from '../interfaces'
 import { pcrFieldsMapping } from '../constants'
 
 import { IoChevronDown } from 'react-icons/io5'
@@ -16,7 +16,7 @@ const PCRFilters = ({
   handleFilterChange,
   handleParamsChange,
 }: PCRFiltersProps & {
-  view: PCRListingViewType
+  view: PCRFiltersViewType
 }) => {
   const defaultProps = {
     multiple: true,

@@ -346,6 +346,20 @@ class PCRHistory(models.Model):
         help_text="Set if the event locked or unlocked the PCR for the lead agency",
     )
 
+    status = models.CharField(
+        max_length=16,
+        choices=PCR.Status.choices,
+        null=True,
+        blank=True,
+        help_text="PCR status after the event",
+    )
+
+    version = models.IntegerField(
+        null=True,
+        blank=True,
+        help_text="PCR version after the event",
+    )
+
     class Meta:
         verbose_name_plural = "PCR history"
         ordering = ["-created_at"]

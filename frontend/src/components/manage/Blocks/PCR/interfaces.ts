@@ -9,7 +9,9 @@ export type PCRUpdatedMetaproject = PCRMetaProjectType & {
   metaprojectId: number
 }
 
+export type PCRLogViewType = 'all' | 'drafts' | 'completed'
 export type PCRListingViewType = 'projects' | 'drafts' | 'completed'
+export type PCRFiltersViewType = PCRListingViewType | 'log'
 
 export type PCRTableProps = {
   pcrProjects: ReturnType<typeof useGetPCRProjects>
@@ -205,6 +207,21 @@ export type PCRHistoryItem = {
   }
   description: string
   lock_action: string | null
+}
+
+export type PCRSubmissionLogItem = PCRHistoryItem & {
+  id: number
+  pcr_id: number
+  meta_project_id: number
+  umbrella_code: string | null
+  meta_project_type: string
+  country: string | null
+  lead_agency: string | null
+  status: string
+  version: number
+  current_status: string
+  current_version: number
+  pcr_editable: boolean
 }
 
 type DelayCluster = {
