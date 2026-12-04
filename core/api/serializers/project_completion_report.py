@@ -577,6 +577,54 @@ class PCRHistorySerializer(serializers.ModelSerializer):
         ]
 
 
+class PCRSubmissionLogSerializer(serializers.ModelSerializer):
+    """
+    A PCR history event, with the PCR data needed by the submission log.
+    `status`/`version` are the PCR status/version after the event,
+    `current_status`/`current_version` the ones the PCR has now.
+    """
+
+    user = UserSerializer(read_only=True)
+    pcr_id = serializers.IntegerField(read_only=True)
+    meta_project_id = serializers.IntegerField(
+        source="pcr.meta_project_id", read_only=True
+    )
+    umbrella_code = serializers.CharField(
+        source="pcr.meta_project.umbrella_code", read_only=True
+    )
+    meta_project_type = serializers.CharField(
+        source="pcr.meta_project.type", read_only=True
+    )
+    country = serializers.CharField(
+        source="pcr.meta_project.country.name", read_only=True, default=None
+    )
+    lead_agency = serializers.CharField(
+        source="pcr.meta_project.lead_agency.name", read_only=True, default=None
+    )
+    current_status = serializers.CharField(source="pcr.status", read_only=True)
+    current_version = serializers.IntegerField(source="pcr.version", read_only=True)
+
+    class Meta:
+        model = PCRHistory
+        fields = [
+            "id",
+            "created_at",
+            "pcr_id",
+            "meta_project_id",
+            "umbrella_code",
+            "meta_project_type",
+            "country",
+            "lead_agency",
+            "description",
+            "status",
+            "version",
+            "lock_action",
+            "user",
+            "current_status",
+            "current_version",
+        ]
+
+
 class PCRDetailSerializer(serializers.ModelSerializer):
     overall_assessment_highlights = PCROverallAssessmentHighlightSerializer(many=True)
     additional_comments = PCRAdditionalCommentSerializer(many=True)

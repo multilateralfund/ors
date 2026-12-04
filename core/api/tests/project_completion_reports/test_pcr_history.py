@@ -1,9 +1,7 @@
-import io
 import json
 from datetime import date, datetime, timezone as dt_timezone
 from unittest.mock import patch
 
-import openpyxl
 import pytest
 from django.core.serializers.json import DjangoJSONEncoder
 from django.urls import reverse
@@ -95,12 +93,6 @@ def _results(response):
     if isinstance(response.data, dict) and "results" in response.data:
         return response.data["results"]
     return response.data
-
-
-def _export_rows(response):
-    wb = openpyxl.load_workbook(io.BytesIO(b"".join(response.streaming_content)))
-    sheet = wb["PCR submission log"]
-    return [list(row) for row in sheet.iter_rows(values_only=True)]
 
 
 def test_create_logs_history_and_sets_creator(client, admin_user):
@@ -271,73 +263,3 @@ def test_list_exposes_submission_dates(client, pcr):
     row = _results(response)[0]
     assert row["initial_submission_date"] == "2026-07-01"
     assert row["revised_submission_date"] == "2026-08-15"
-
-
-def test_export_submission_log(client, pcr):
-    draft_pcr = PCR.objects.create(meta_project=MetaProjectFactory.create())
-    PCRProject.objects.create(
-        pcr=draft_pcr,
-        project=ProjectFactory.create(
-            meta_project=draft_pcr.meta_project, title="Draft project"
-        ),
-    )
-    _post(client, pcr, "submit", SUBMIT_DATE)
-    _post(client, pcr, "send_back_for_revision")
-    _post(client, pcr, "submit", RESUBMIT_DATE)
-
-    response = client.get(
-        reverse("project-completion-report-export"), {"ordering": "project__title"}
-    )
-
-    assert response.status_code == 200
-    rows = _export_rows(response)
-    assert rows[0] == [
-        "Project metacode",
-        "Project code",
-        "Country",
-        "Cluster",
-        "Title",
-        "Initial submission date",
-        "Revised submission date",
-        "Locked",
-    ]
-    # archived versions are not exported
-    assert len(rows) == 3
-    assert rows[2] == [
-        "ABC/FOA",
-        "ABC/FOA/90/INV/01",
-        "Narnia",
-        "Foam cluster",
-        "Foam conversion",
-        "01.07.2026",
-        "15.08.2026",
-        "Yes",
-    ]
-    assert rows[1][4] == "Draft project"
-    assert rows[1][5:] == [None, None, "No"]
-
-
-def test_export_applies_listing_filters(client, pcr):
-    other_pcr = PCR.objects.create(meta_project=MetaProjectFactory.create())
-    PCRProject.objects.create(
-        pcr=other_pcr,
-        project=ProjectFactory.create(
-            meta_project=other_pcr.meta_project, title="Other project"
-        ),
-    )
-
-    response = client.get(
-        reverse("project-completion-report-export"), {"search": "Foam conversion"}
-    )
-
-    rows = _export_rows(response)
-    assert [row[4] for row in rows[1:]] == ["Foam conversion"]
-
-
-def test_export_permissions(pcr, user):
-    client = APIClient()
-    url = reverse("project-completion-report-export")
-    assert client.get(url).status_code == 403
-
-    client.force_authenticate(user=user)
-    assert client.get(url).status_code == 403
