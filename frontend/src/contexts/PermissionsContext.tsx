@@ -48,7 +48,6 @@ export interface PermissionsContextProps {
   canViewPCR: boolean
   canEditPCR: boolean
   canSubmitPCR: boolean
-  canEditSubmittedPCR: boolean
   canRequestAdjustmentsPCR: boolean
   canApprovePCR: boolean
   canMarkPCRDue: boolean

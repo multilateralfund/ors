@@ -148,9 +148,6 @@ const PermissionsProvider = (props: PermissionsProviderProps) => {
   const canViewPCR = user_permissions.includes('has_pcr_view_access')
   const canEditPCR = user_permissions.includes('has_pcr_edit_access')
   const canSubmitPCR = user_permissions.includes('has_pcr_submit_access')
-  const canEditSubmittedPCR = user_permissions.includes(
-    'has_pcr_edit_submitted_access',
-  )
   const canRequestAdjustmentsPCR = user_permissions.includes(
     'has_pcr_request_adjustments_access',
   )
@@ -209,7 +206,6 @@ const PermissionsProvider = (props: PermissionsProviderProps) => {
         canViewPCR,
         canEditPCR,
         canSubmitPCR,
-        canEditSubmittedPCR,
         canRequestAdjustmentsPCR,
         canApprovePCR,
         canMarkPCRDue,

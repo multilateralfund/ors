@@ -1,6 +1,7 @@
 import { useContext } from 'react'
 
 import { FieldErrorIndicator } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
+import { Label } from '@ors/components/manage/Blocks/BusinessPlans/BPUpload/helpers'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
 import { PCRTextAreaWidget, PCRTextWidget } from './PCRWidgets'
 import { AddEntityButton } from './EditHelperComponents'
@@ -9,8 +10,12 @@ import {
   UserInfo,
   NrEntity,
 } from '../PCRView/PCRViewTabs/ViewHelperComponents'
-import { prField, borderedContainerClassname } from '../constants'
 import { getErrorIndex } from '../utils'
+import {
+  prField,
+  pcrFieldsMapping,
+  borderedContainerClassname,
+} from '../constants'
 
 import { MdOutlineLightbulb } from 'react-icons/md'
 import { IoTrash } from 'react-icons/io5'
@@ -120,8 +125,9 @@ const PCRProjectRecommendations = ({
       </div>
       {map(prData, (_, prIndex) => (
         <div key={prIndex}>
+          <Label className="ml-9">{pcrFieldsMapping.title}</Label>
           <div className="flex gap-3">
-            {NrEntity(prIndex)}
+            <div className="flex h-10 items-center">{NrEntity(prIndex)}</div>
             <div className="flex min-w-0 flex-1 flex-col gap-3 md:w-[65%] md:flex-none">
               <PCRTextWidget
                 {...{ PCRData, setPCRData, sectionIdentifier }}
@@ -139,17 +145,18 @@ const PCRProjectRecommendations = ({
                 indexes={[crtTab, prIndex]}
                 subFields={['', prField]}
                 rows={2}
-                excludeLabel={true}
                 className="md:!min-w-[calc(100%-28px)]"
               />
             </div>
-            <IoTrash
-              className="mt-1.5 min-h-6 min-w-6 cursor-pointer fill-[#8a2323]"
-              size={16}
-              onClick={() => {
-                onRemoveRecommendation(prIndex)
-              }}
-            />
+            <div className="flex h-10 items-center">
+              <IoTrash
+                className="mb-1 min-h-6 min-w-6 cursor-pointer fill-[#8a2323]"
+                size={16}
+                onClick={() => {
+                  onRemoveRecommendation(prIndex)
+                }}
+              />
+            </div>
           </div>
           {prIndex !== prData.length - 1 && <Divider className="my-4" />}
         </div>

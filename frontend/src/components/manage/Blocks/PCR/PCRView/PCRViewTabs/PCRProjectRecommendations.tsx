@@ -38,13 +38,20 @@ const PCRProjectRecommendations = ({ crtTab }: { crtTab: number }) => {
       {prData.length > 0 ? (
         map(prData, (pr, prIndex) => (
           <div key={prIndex}>
+            <div className="mb-1 ml-9 text-[#4D4D4D]">
+              {pcrFieldsMapping.title}
+            </div>
             <div className="flex gap-3">
               {NrEntity(prIndex)}
-              <div className="min-w-0 flex-1">
-                <h4 className="m-0 text-lg font-semibold text-primary">
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <h4 className="m-0 w-full text-lg font-semibold text-primary lg:w-[65%]">
                   {pr.title || '-'}
                 </h4>
-                {detailItem('', pr.description, textareaClassname, false, true)}
+                {detailItem(
+                  pcrFieldsMapping.description,
+                  pr.description,
+                  textareaClassname,
+                )}
               </div>
             </div>
             {prIndex !== prData.length - 1 && <Divider className="my-4" />}
