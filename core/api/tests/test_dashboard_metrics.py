@@ -1750,8 +1750,8 @@ class TestCountryValues(BaseTest):
                 if entry.get("percent", None):
                     groups.append(entry["label"])
         assert groups == [
-            "HFC Consumption",
-            "HCFC Consumption",
+            "HFC consumption",
+            "HCFC consumption",
             "Disposal",
         ]
         assert table["groups"][0]["items"][0]["displayValue"] == "$900"
@@ -1833,7 +1833,7 @@ class TestCountryValues(BaseTest):
             for entry in group["items"]:
                 if entry.get("percent", None):
                     groups.append(entry["label"])
-        assert groups == ["HCFC Consumption"]
+        assert groups == ["HCFC consumption"]
 
     def test_the_reporting_cycle_supplies_the_actual_phase_out(
         self, user, ongoing_status

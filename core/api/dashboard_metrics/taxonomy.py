@@ -11,8 +11,8 @@ of 34 clusters. Use ``ProjectCluster.production`` for the production test.
 
 # Bar order on the funding-by-theme chart.
 THEME_ORDER = (
-    "HFC Consumption",
-    "HCFC Consumption",
+    "HFC consumption",
+    "HCFC consumption",
     "HCFC production",
     "Other ODS consumption",
     "Other ODS production",
@@ -25,10 +25,10 @@ THEME_ORDER = (
 )
 
 THEME_STRUCTURE = [
-    {"items": [{"label": "HFC Consumption", "color": "#025B80"}]},
+    {"items": [{"label": "HFC consumption", "color": "#025B80"}]},
     {
         "items": [
-            {"label": "HCFC Consumption", "color": "#026F9E"},
+            {"label": "HCFC consumption", "color": "#026F9E"},
             {"label": "HCFC production", "color": "#026F9E"},
         ]
     },
@@ -112,18 +112,18 @@ THEME_BY_CLUSTER_CODE = {
     "ECIND": "Emission control",
     "EE": "Energy efficiency",
     "GOV": "Institutional strengthening",
-    "HCFCIND": "HCFC Consumption",
-    "HPMP1": "HCFC Consumption",
-    "HPMP2": "HCFC Consumption",
-    "HPMP3": "HCFC Consumption",
-    "HPMP4": "HCFC Consumption",
+    "HCFCIND": "HCFC consumption",
+    "HPMP1": "HCFC consumption",
+    "HPMP2": "HCFC consumption",
+    "HPMP3": "HCFC consumption",
+    "HPMP4": "HCFC consumption",
     "HPPMP1": "HCFC production",
     "HPPMP2": "HCFC production",
     "HPPMP3": "HCFC production",
-    "HFCIND": "HFC Consumption",
-    "KIP1": "HFC Consumption",
-    "KIP2": "HFC Consumption",
-    "KIP3": "HFC Consumption",
+    "HFCIND": "HFC consumption",
+    "KIP1": "HFC consumption",
+    "KIP2": "HFC consumption",
+    "KIP3": "HFC consumption",
     "OOI": "Other ODS consumption",
     # Obsolete, so the mapped-clusters check skips it, but projects still use it.
     "OOIP": "Other ODS production",

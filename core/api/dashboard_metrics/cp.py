@@ -114,7 +114,7 @@ class CountryProgrammeTrends:
         """Section-A consumption in ODP tonnes, split by Protocol group."""
         result = _prepare_line_chart_grouped_trend(
             _grouped_series(self.ods_consumption.get(country_name)),
-            "ODS Consumption",
+            "ODS consumption",
             "",
             "ODP-T",
             ODS_CONSUMPTION_COLORS,
@@ -125,7 +125,7 @@ class CountryProgrammeTrends:
         """Annex-F consumption in CO2-eq tonnes, or ``None`` if data doesn't exist."""
         return _prepare_line_chart_trend(
             _series(self.hfc_consumption.get(country_name)),
-            "HFC Consumption",
+            "HFC consumption",
             "",
             "CO₂ EQ-T",
             HFC_CONSUMPTION_COLOR,
