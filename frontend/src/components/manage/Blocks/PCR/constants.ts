@@ -153,6 +153,13 @@ export const pcrStatusesByView: Record<PCRListingViewType, string[]> = {
   completed: ['Submitted', 'Endorsed'],
 }
 
+export const pcrStatusColors: Record<string, string> = {
+  Draft: '#EE8E34',
+  Revision: '#EE8E34',
+  Submitted: '#4191CD',
+  Endorsed: '#36A41D',
+}
+
 export const completedOnlyOpts = [
   { id: 'Yes', name: 'Completed' },
   { id: 'No', name: 'Not completed' },

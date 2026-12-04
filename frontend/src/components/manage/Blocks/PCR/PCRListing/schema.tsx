@@ -2,10 +2,11 @@ import Link from '@ors/components/ui/Link/Link'
 import { formatDate } from '@ors/components/manage/Blocks/AnnualProgressReport/utils'
 import { LegacyPCRIcon } from '../PCRArchive/PCRArchiveTabs/ArchiveHelperComponents'
 import { PCRListingViewType, PCRUpdatedMetaproject } from '../interfaces'
-import { pcrFieldsMapping } from '../constants'
+import { pcrFieldsMapping, pcrStatusColors } from '../constants'
 
 import { MdExpandLess, MdExpandMore } from 'react-icons/md'
 import { Checkbox, Chip, Tooltip } from '@mui/material'
+import { IoEllipse } from 'react-icons/io5'
 import { map } from 'lodash'
 import {
   ValueGetterParams,
@@ -204,6 +205,19 @@ const getColumnDefs = (
             field: 'pcr_status',
             tooltipField: 'pcr_status',
             cellClass: 'ag-text-center ag-cell-ellipsed ag-cell-centered',
+            cellRenderer: (props: ICellRendererParams) =>
+              props.value && (
+                <div className="inline-flex max-w-full items-center gap-1">
+                  <span className="w-14 truncate text-center">
+                    {props.value}
+                  </span>
+                  <IoEllipse
+                    color={pcrStatusColors[props.value]}
+                    className="shrink-0"
+                    size={12}
+                  />
+                </div>
+              ),
           },
         ]
       : []),
