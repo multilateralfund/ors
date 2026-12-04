@@ -174,13 +174,21 @@ const PCRForm = ({ mode }: { mode: string }) => {
   const overviewData = PCRData.overview || []
   const overviewRequiredData = pick(overviewData, overviewRequiredFields)
   const isOtherRating = overviewData.rating === getOtherOptionId(ratingOptions)
+  const isGoalNotAchieved = overviewData.project_goal_achieved === 'No'
+
+  const conditionalRequiredFields: Partial<
+    Record<(typeof overviewRequiredFields)[number], boolean>
+  > = {
+    rating_explanation_other: isOtherRating,
+    project_goal_achieved_explanation: isGoalNotAchieved,
+  }
 
   useEffect(() => {
     setErrors((prev: Record<string, any[]>) => {
       let updatedErrors = { ...prev }
 
       forEach(overviewRequiredFields, (field) => {
-        const isRequired = field !== 'rating_explanation_other' || isOtherRating
+        const isRequired = conditionalRequiredFields[field] ?? true
         const isEmpty = !String(overviewRequiredData[field] ?? '').trim()
 
         if (isRequired && isEmpty) {
@@ -192,7 +200,7 @@ const PCRForm = ({ mode }: { mode: string }) => {
 
       return updatedErrors
     })
-  }, [JSON.stringify(overviewRequiredData), isOtherRating])
+  }, [JSON.stringify(overviewRequiredData), isOtherRating, isGoalNotAchieved])
 
   const impactIndicatorsValues = map(
     filter(PCRData.impact_indicators, 'editable'),
