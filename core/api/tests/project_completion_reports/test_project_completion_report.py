@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines
 import json
 from decimal import Decimal
 from datetime import datetime, timezone as dt_timezone, date
@@ -45,7 +46,7 @@ from core.models.project_completion_report import (
 )
 from core.models.project_pcr_exclusion import ProjectPCRRequiredExclusionRule
 
-# pylint: disable=too-many-locals,too-many-lines,unused-argument,too-many-statements,too-many-arguments
+# pylint: disable=too-many-locals,unused-argument,too-many-statements,too-many-arguments
 
 pytestmark = pytest.mark.django_db
 
