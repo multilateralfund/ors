@@ -13,26 +13,26 @@ import PermissionsContext from '@ors/contexts/PermissionsContext'
 import LastTrancheIndicatorsModal from '../PCRCreate/LastTrancheIndicatorsModal'
 import PCRBulkExtractionModal from './PCRBulkExtractionModal'
 import PCRFiltersSelectedOpts from './PCRFiltersSelectedOpts'
-import PCRFilters from './PCRFilters'
-import PCRTable from './PCRTable'
 import PCRSubmissionLog from './PCRSubmissionLog'
 import PCRStatusLegend from './PCRStatusLegend'
+import PCRFilters from './PCRFilters'
+import PCRTable from './PCRTable'
+import { getPcrHiddenFilters, getLastTrancheError } from '../utils'
 import {
   PCRListingViewType,
   PCRFiltersViewType,
   PCRLogViewType,
   PCRLastTrancheErrorType,
 } from '../interfaces'
-import { getPcrHiddenFilters, getLastTrancheError } from '../utils'
 import {
   initialFilters,
   PCR_LISTING_STORAGE_KEY,
   pcrStatusesByView,
   booleanFieldsOpts,
 } from '../constants'
+import { useGetPCRSubmissionLog } from '../hooks/useGetPCRSubmissionLog'
 import { useGetPCRProjects } from '../hooks/useGetPCRProjects'
 import { useGetPcrFilters } from '../hooks/useGetPcrFilters'
-import { useGetPCRSubmissionLog } from '../hooks/useGetPCRSubmissionLog'
 import { loadLocalStorage, updateLocalStorage } from '@ors/storage'
 import { formatApiUrl, removeEmptyValues } from '@ors/helpers'
 
@@ -46,9 +46,7 @@ import {
   Tab,
 } from '@mui/material'
 
-const views: PCRListingViewType[] = ['projects', 'drafts', 'completed']
-
-// The log views only filter the events by the current PCR status
+const listingViews: PCRListingViewType[] = ['projects', 'drafts', 'completed']
 const logViews: { id: PCRLogViewType; label: string }[] = [
   { id: 'all', label: 'View all' },
   { id: 'drafts', label: 'Drafts' },
@@ -107,7 +105,6 @@ const getParams = (
             : value,
     ),
     ...initialFilters,
-    // The log lists the events of all the PCRs
     pcr_submitted: view === 'log' ? '' : getPcrSubmittedOpt(view).id,
     ordering: getOrdering(view),
   }
@@ -129,7 +126,7 @@ const keepViewPcrStatuses = (
 const getInitialState = () => {
   const stored = loadLocalStorage(PCR_LISTING_STORAGE_KEY) ?? {}
 
-  const view: PCRListingViewType = includes(views, stored.view)
+  const view: PCRListingViewType = includes(listingViews, stored.view)
     ? stored.view
     : 'projects'
 
@@ -157,8 +154,8 @@ const PCRListingWrapper = () => {
   const { canEditPCR } = useContext(PermissionsContext)
 
   const [initialState] = useState(getInitialState)
-  const [view, setView] = useState<PCRListingViewType>(initialState.view)
   const [activeTab, setActiveTab] = useState(0)
+  const [view, setView] = useState<PCRListingViewType>(initialState.view)
   const [logView, setLogView] = useState<PCRLogViewType>('all')
   const [projectId, setProjectId] = useState<number | null>(null)
   const [pcrId, setPcrId] = useState<number | null>(null)
@@ -183,22 +180,23 @@ const PCRListingWrapper = () => {
   const pcrProjects = useGetPCRProjects(initialState.params)
   const { loading, setParams, params, count } = pcrProjects
 
-  const pcrFilters = useGetPcrFilters(initialState.params)
-  const { data: filterOptions, setParams: setParamsFilters } = pcrFilters
-
-  const logApi = useGetPCRSubmissionLog(getParams(initialState.filters, 'log'))
+  const submissionLog = useGetPCRSubmissionLog(
+    getParams(initialState.filters, 'log'),
+  )
 
   const isLogTab = activeTab === 1
   const filtersView: PCRFiltersViewType = isLogTab ? 'log' : view
   const logStatusView = getLogStatusView(logView)
-  // The PCR statuses that can be filtered in the opened tab/view
   const statusView = isLogTab ? logStatusView : view
 
   const exportLogUrl = formatApiUrl(
     `api/pcr-metaprojects/export_submission_log/?${new URLSearchParams(
-      removeEmptyValues(omit(logApi.params, ['limit', 'offset'])),
+      removeEmptyValues(omit(submissionLog.params, ['limit', 'offset'])),
     )}`,
   )
+
+  const pcrFilters = useGetPcrFilters(initialState.params)
+  const { data: filterOptions, setParams: setParamsFilters } = pcrFilters
 
   const fieldToOptionsMapping: Record<string, any[]> = {
     country: filterOptions?.country ?? [],
@@ -236,7 +234,7 @@ const PCRListingWrapper = () => {
         : params
 
     if (crtView === 'log') {
-      logApi.setParams(formattedParams)
+      submissionLog.setParams(formattedParams)
     } else {
       setParams(formattedParams)
     }
@@ -301,13 +299,12 @@ const PCRListingWrapper = () => {
     handleParamsChange(getParams(viewFilters, value), value)
   }
 
-  // The filters are kept between the tabs, so the data of the opened tab is
-  // refreshed with them
   const handleChangeTab = (tab: number) => {
     setActiveTab(tab)
 
     if (tab === 1) {
       const viewFilters = keepViewPcrStatuses(filters, logStatusView)
+
       const logParams: Record<string, any> = getParams(
         viewFilters,
         'log',
@@ -316,7 +313,7 @@ const PCRListingWrapper = () => {
 
       handleFilterChange({ pcr_status: viewFilters.pcr_status })
 
-      logApi.setApiSettings((prev) => ({
+      submissionLog.setApiSettings((prev) => ({
         ...prev,
         options: {
           ...prev.options,
@@ -327,6 +324,7 @@ const PCRListingWrapper = () => {
           },
         },
       }))
+
       setParamsFilters(logParams)
     } else {
       const viewFilters = keepViewPcrStatuses(filters, view)
@@ -341,6 +339,7 @@ const PCRListingWrapper = () => {
     const viewFilters = keepViewPcrStatuses(filters, crtStatusView)
 
     setLogView(value)
+
     handleFilterChange({ pcr_status: viewFilters.pcr_status })
     handleParamsChange(
       {
@@ -369,7 +368,7 @@ const PCRListingWrapper = () => {
               <CustomLink
                 className="h-10 min-w-[6.25rem] text-nowrap px-4 py-2 text-lg uppercase"
                 href={exportLogUrl}
-                disabled={logApi.loading || !logApi.count}
+                disabled={submissionLog.loading || !submissionLog.count}
                 variant="contained"
                 color="secondary"
                 button
@@ -473,7 +472,7 @@ const PCRListingWrapper = () => {
                   }
                 }}
               >
-                {map(views, (crtView) => (
+                {map(listingViews, (crtView) => (
                   <ToggleButton
                     key={crtView}
                     value={crtView}
@@ -492,29 +491,21 @@ const PCRListingWrapper = () => {
           <div className="flex flex-wrap items-end justify-between gap-2 border-0 border-b border-solid border-primary">
             <Tabs
               aria-label="PCR listing tabs"
-              value={activeTab}
+              className="sectionsTabs pcrTabs"
               variant="scrollable"
               scrollButtons="auto"
+              allowScrollButtonsMobile
               TabIndicatorProps={{
                 className: 'h-0',
                 style: { transitionDuration: '150ms' },
               }}
+              value={activeTab}
               onChange={(_, newValue) => handleChangeTab(newValue)}
-              allowScrollButtonsMobile
             >
               {map(['Submissions', 'Submissions Log'], (label) => (
-                <Tab
-                  key={label}
-                  className="rounded-b-none px-3 py-2"
-                  label={label}
-                  classes={{
-                    selected:
-                      'bg-primary text-mlfs-hlYellow px-3 py-2 rounded-b-none',
-                  }}
-                />
+                <Tab key={label} aria-controls={label} label={label} />
               ))}
             </Tabs>
-            {/* The status dots are not shown on the projects view */}
             {(isLogTab || view !== 'projects') && (
               <div className="pb-2">
                 <PCRStatusLegend />
@@ -522,7 +513,7 @@ const PCRListingWrapper = () => {
             )}
           </div>
           {isLogTab ? (
-            <PCRSubmissionLog logApi={logApi} />
+            <PCRSubmissionLog submissionLog={submissionLog} />
           ) : (
             <PCRTable
               {...{
