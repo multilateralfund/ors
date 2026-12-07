@@ -6,7 +6,6 @@ from django.db import transaction
 from core.models.group import Group
 from core.models.project_metadata import ProjectCluster
 
-
 logger = logging.getLogger(__name__)
 
 

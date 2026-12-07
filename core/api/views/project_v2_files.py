@@ -32,7 +32,6 @@ from core.models.project import (
 )
 from core.api.views.projects_mixins import ProjectFileCreateMixin
 
-
 # pylint: disable=R1710
 
 
@@ -201,15 +200,13 @@ class ProjectFileV2ViewSet(
                     ),
                     "metadata": serializers.CharField(
                         required=True,
-                        help_text=(
-                            """
+                        help_text=("""
                             JSON metadata string.(map by filename):
                                 {
                                   "test_document_1.xlsx": "verification_report",
                                   "test_document_2.xlsx": "transferred_project_proposal"
                                 }
-                        """
-                        ),
+                        """),
                     ),
                 },
             )
@@ -331,15 +328,13 @@ class ProjectFilesValidationView(ProjectFileCreateMixin, APIView):
                     ),
                     "metadata": serializers.CharField(
                         required=True,
-                        help_text=(
-                            """
+                        help_text=("""
                             JSON metadata string.(map by filename):
                                 {
                                   "test_document_1.xlsx": "verification_report",
                                   "test_document_2.xlsx": "project_review_comments"
                                 }
-                        """
-                        ),
+                        """),
                     ),
                 },
             )

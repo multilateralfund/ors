@@ -9,7 +9,6 @@ from core.import_data.utils import get_old_pcr
 from core.models.project import MetaProject
 from core.models.project_completion_report import OLD_PCRSupportingEvidence
 
-
 logger = logging.getLogger(__name__)
 
 PCR_REPORTS_DIR = "pcr reports"

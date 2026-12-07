@@ -16,7 +16,6 @@ from core.models.project import MetaProject, Project
 from core.models.project_metadata import ProjectStatus
 from core.utils import get_meta_project_code
 
-
 logger = logging.getLogger(__name__)
 
 

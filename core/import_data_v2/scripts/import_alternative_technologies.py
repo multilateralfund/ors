@@ -5,7 +5,6 @@ from django.db import transaction
 
 from core.models import AlternativeTechnology
 
-
 logger = logging.getLogger(__name__)
 
 

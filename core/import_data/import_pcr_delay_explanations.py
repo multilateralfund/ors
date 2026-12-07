@@ -18,7 +18,6 @@ from core.models.project_completion_report import (
     OLD_PCRDelayExplanation,
 )
 
-
 logger = logging.getLogger(__name__)
 
 

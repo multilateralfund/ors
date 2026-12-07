@@ -10,7 +10,6 @@ from core.api.tests.factories import (
 )
 from core.models.project import Project, ProjectFile
 
-
 pytestmark = pytest.mark.django_db
 
 # pylint: disable=R0913,R0915,W0613

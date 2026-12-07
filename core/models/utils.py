@@ -1,7 +1,6 @@
 from django.core.files.storage import storages
 from django.db import models
 
-
 SUBSTANCE_GROUP_ID_TO_CATEGORY = {
     "AI": "CFC",
     "AII": "Halon",

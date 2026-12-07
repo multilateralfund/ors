@@ -7,7 +7,6 @@ from core.api.views.utils import get_archive_reports_final_for_years
 from core.models.country_programme import CPReport
 from core.models.country_programme_archive import CPReportArchive
 
-
 pytestmark = pytest.mark.django_db
 # pylint: disable=C8008, R0913
 

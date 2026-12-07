@@ -9,7 +9,6 @@ from core.api.tests.factories import ProjectFactory
 from core.management.commands import repair_legacy_date_completion
 from core.models import Project, ProjectHistory
 
-
 pytestmark = pytest.mark.django_db
 
 

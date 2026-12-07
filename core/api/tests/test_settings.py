@@ -4,7 +4,6 @@ from django.urls import reverse
 
 from core.api.tests.base import BaseTest
 
-
 pytestmark = pytest.mark.django_db
 # pylint: disable=C8008,R0913
 

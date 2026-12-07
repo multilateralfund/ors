@@ -7,7 +7,6 @@ from core.api.utils import log_project_history
 from core.import_data.utils import get_import_user
 from core.models import Project
 
-
 HISTORY_DESCRIPTION = "Restore legacy date_completion from migration source"
 
 PROJECT_DATE_COMPLETIONS = {

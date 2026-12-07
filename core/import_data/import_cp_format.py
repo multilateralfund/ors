@@ -12,7 +12,6 @@ from core.models.country_programme import CPReportFormatColumn, CPReportFormatRo
 from core.models.time_frame import TimeFrame
 from core.models.usage import Usage
 
-
 logger = logging.getLogger(__name__)
 
 SKIP_CHEMICAL_NAMES = [

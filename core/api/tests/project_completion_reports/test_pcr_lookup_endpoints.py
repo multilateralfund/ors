@@ -8,7 +8,6 @@ from core.models.project_completion_report import (
     PCRDelayCluster,
 )
 
-
 pytestmark = pytest.mark.django_db
 
 

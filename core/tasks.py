@@ -42,7 +42,6 @@ from core.models import (
 
 from multilateralfund.celery import app
 
-
 logger = get_task_logger(__name__)
 User = get_user_model()
 # pylint: disable=W0718,C0415

@@ -8,7 +8,6 @@ from core.api.tests.base import (
 
 from core.api.tests.factories import SubstanceFactory
 
-
 pytestmark = pytest.mark.django_db
 # pylint: disable=C8008,W0221,R0913
 

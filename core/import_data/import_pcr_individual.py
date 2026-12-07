@@ -15,7 +15,6 @@ from core.models.project_completion_report import (
     OLD_IndividualPCRSupportingEvidence,
 )
 
-
 logger = logging.getLogger(__name__)
 
 PCR_INDIVIDUAL_DIR = "pcr_individual_2026"

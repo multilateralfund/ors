@@ -7,7 +7,6 @@ from core.api.tests.factories import (
     ProjectSubmissionStatusFactory,
 )
 
-
 pytestmark = pytest.mark.django_db
 
 

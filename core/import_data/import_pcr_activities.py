@@ -14,7 +14,6 @@ from core.import_data.utils import (
 from core.models.project import MetaProject
 from core.models.project_completion_report import OLD_PCRActivity, OLD_PCRSector
 
-
 logger = logging.getLogger(__name__)
 
 IMPORTANT_ARGS = [

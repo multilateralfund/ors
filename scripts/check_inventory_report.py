@@ -20,7 +20,6 @@ from openpyxl import load_workbook
 from openpyxl import Workbook
 from datetime import datetime
 
-
 # Setup required to use ORM outside Django commands.
 sys.path.append(os.getcwd())
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "multilateralfund.settings")
@@ -179,7 +178,7 @@ def report_sums(inventory_data, comments_data):
     sum_inventory = 0
     for code, data in inventory_data.items():
         if len(data) > 1:
-            print(f"Duplicate entries found for {code}: {[d["id"] for d in data]}")
+            print(f"Duplicate entries found for {code}: {[d['id'] for d in data]}")
         sum_inventory += len(data)
 
     print("Inventory total:", sum_inventory)

@@ -7,7 +7,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0350_pcr_impact_indicators"),
+        ("core", "0353_pcr_history_status_version"),
     ]
 
     operations = [

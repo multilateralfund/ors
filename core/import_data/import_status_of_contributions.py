@@ -18,7 +18,6 @@ from core.models import (
     CountryCEITStatus,
 )
 
-
 logger = logging.getLogger(__name__)
 
 COUNTRY_MAPPING = {

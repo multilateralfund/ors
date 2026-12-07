@@ -42,7 +42,6 @@ from core.models import (
     Payment,
 )
 
-
 pytestmark = pytest.mark.django_db
 # pylint: disable=C0302
 
