@@ -140,7 +140,7 @@ class CountryProgrammeTrends:
         return (
             _prepare_line_chart_grouped_trend(
                 _grouped_series(by_group),
-                "ODS Production",
+                "ODS production",
                 "",
                 "ODP-T",
                 ODS_PRODUCTION_COLORS,
