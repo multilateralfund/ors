@@ -43,11 +43,12 @@ def project_has_cooperating_agency_q(prefix=""):
 
 def completed_meta_projects():
     """
-    Meta projects with all their projects completed or transferred.
+    Meta projects with all their projects completed, financially completed or
+    transferred.
     """
     invalid_entries = Project.objects.filter(
         meta_project_id=OuterRef("pk"),
-    ).exclude(status__name__in=["Completed", "Transferred"])
+    ).exclude(status__name__in=MetaProject.COMPLETED_PROJECT_STATUSES)
     return MetaProject.objects.filter(~Exists(invalid_entries))
 
 

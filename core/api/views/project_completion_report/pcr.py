@@ -28,7 +28,7 @@ from core.api.pcr_impact_indicators import (
     build_impact_indicators,
     represent_impact_indicators,
 )
-from core.api.pcr_last_tranche import get_last_tranche_error
+from core.api.pcr_last_tranche import get_last_tranche_warning
 from core.api.pcr_phase_out import get_pcr_phase_out
 from core.api.permissions import (
     DenyAll,
@@ -479,26 +479,6 @@ class PCRProjectViewSet(
             ),
         }
 
-    @extend_schema(
-        parameters=[
-            OpenApiParameter(
-                name="meta_project_id",
-                location=OpenApiParameter.QUERY,
-                description="""Returns the initial information for the PCR
-                            Overview section using meta project information""",
-                type=OpenApiTypes.INT,
-                required=True,
-            ),
-            OpenApiParameter(
-                name="pcr_id",
-                location=OpenApiParameter.QUERY,
-                description="""If the PCR already exists, it will first attempt
-                                to get the information from the PCR fields""",
-                type=OpenApiTypes.INT,
-                required=False,
-            ),
-        ],
-    )
     @extend_schema(request=None, responses={200: OpenApiTypes.BINARY})
     @action(
         methods=["GET"],
@@ -521,6 +501,32 @@ class PCRProjectViewSet(
             filename=evidence.filename or evidence.file.name.rsplit("/", 1)[-1],
         )
 
+    @extend_schema(
+        description="""
+        The initial information for the PCR form. `last_tranche_warning` has the
+        projects of the last tranche with actual impact indicators not filled in
+        (null if all are filled in). It is only a warning, the PCR can be created,
+        but it cannot be submitted or endorsed until they are filled in.
+        """,
+        parameters=[
+            OpenApiParameter(
+                name="meta_project_id",
+                location=OpenApiParameter.QUERY,
+                description="""Returns the initial information for the PCR
+                            Overview section using meta project information""",
+                type=OpenApiTypes.INT,
+                required=True,
+            ),
+            OpenApiParameter(
+                name="pcr_id",
+                location=OpenApiParameter.QUERY,
+                description="""If the PCR already exists, it will first attempt
+                                to get the information from the PCR fields""",
+                type=OpenApiTypes.INT,
+                required=False,
+            ),
+        ],
+    )
     @action(methods=["GET"], detail=False, url_path="create")
     def create_defaults(self, request, *_args, **_kwargs):
         meta_project_id = request.query_params.get("meta_project_id")
@@ -537,10 +543,10 @@ class PCRProjectViewSet(
                 self.filter_pcr_permissions_queryset(PCR.objects.really_all()),
                 pk=pcr_id,
             )
-        elif error := get_last_tranche_error(meta_project):
-            # A new PCR can't be raised until the last tranche indicators are filled
-            return Response(error, status=status.HTTP_400_BAD_REQUEST)
         initial_data = self._build_initial_data(meta_project, pcr)
+        # A PCR can be raised with the last tranche indicators not filled in,
+        # the submit is blocked until they are
+        initial_data["last_tranche_warning"] = get_last_tranche_warning(meta_project)
         return Response(initial_data)
 
     @extend_schema(
@@ -587,8 +593,6 @@ class PCRProjectViewSet(
                 {"error": "You do not have access to this meta project."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        if error := get_last_tranche_error(serializer.validated_data["meta_project"]):
-            return Response(error, status=status.HTTP_400_BAD_REQUEST)
         serializer.save()
         headers = self.get_success_headers(serializer.data)
         return Response(

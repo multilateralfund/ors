@@ -300,6 +300,56 @@ class TestPCRMetaprojectsViewSet(BaseTest):
         )
         assert get_status(mya_meta_project) == "Not completed"
 
+    def test_financially_completed_is_completed(
+        self,
+        admin_user,
+        project_approved_status,
+        project_ongoing_status,
+        project_completed_status,
+    ):
+        financially_completed_status = ProjectStatusFactory.create(
+            name="Financially completed", code="FIN"
+        )
+        mya_meta_project = MetaProjectFactory(
+            umbrella_code="PCR-FIN", type=MetaProject.MetaProjectType.MYA
+        )
+        for status in [project_completed_status, financially_completed_status]:
+            ProjectFactory.create(
+                meta_project=mya_meta_project,
+                metacode=mya_meta_project.umbrella_code,
+                submission_status=project_approved_status,
+                status=status,
+            )
+        ongoing_meta_project = MetaProjectFactory(
+            umbrella_code="PCR-ONG", type=MetaProject.MetaProjectType.MYA
+        )
+        for status in [financially_completed_status, project_ongoing_status]:
+            ProjectFactory.create(
+                meta_project=ongoing_meta_project,
+                metacode=ongoing_meta_project.umbrella_code,
+                submission_status=project_approved_status,
+                status=status,
+            )
+
+        self.client.force_authenticate(user=admin_user)
+        response = self.client.get(
+            reverse("pcr-metaprojects-detail", args=[mya_meta_project.id])
+        )
+        assert response.data["status"] == "Completed"
+        response = self.client.get(
+            reverse("pcr-metaprojects-detail", args=[ongoing_meta_project.id])
+        )
+        assert response.data["status"] == "Not completed"
+
+        def get_ids(completed_only):
+            response = self.client.get(self.url, {"completed_only": completed_only})
+            assert response.status_code == 200
+            return {meta_project["id"] for meta_project in response.data}
+
+        assert mya_meta_project.id in get_ids("Yes")
+        assert ongoing_meta_project.id not in get_ids("Yes")
+        assert ongoing_meta_project.id in get_ids("No")
+
     def test_pcr_approved_in_latest_meeting(self, admin_user, project_approved_status):
         today = date.today()
         MeetingFactory(
@@ -656,7 +706,8 @@ class TestPCRMetaprojectsViewSet(BaseTest):
         )
         # MYA meta projects are Completed only if all their projects are
         mya_completed = all(
-            project.status and project.status.name in ["Completed", "Transferred"]
+            project.status
+            and project.status.name in MetaProject.COMPLETED_PROJECT_STATUSES
             for project in meta_project_mya.projects.all()
         )
         assert rows[meta_project_mya.umbrella_code][6] == (

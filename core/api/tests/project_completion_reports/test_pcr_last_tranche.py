@@ -6,8 +6,12 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from core.api.pcr_last_tranche import (
-    LAST_TRANCHE_INDICATORS_MESSAGE,
+    LAST_TRANCHE_INDICATORS_WARNING,
     get_last_tranche_missing_indicators,
+)
+from core.api.tests.project_completion_reports.utils import fill_pcr_required_data
+from core.api.views.project_completion_report.pcr_validation import (
+    get_pcr_submission_errors,
 )
 from core.api.tests.factories import (
     MetaProjectFactory,
@@ -18,7 +22,7 @@ from core.api.tests.factories import (
     ProjectStatusFactory,
 )
 from core.models.project import MetaProject
-from core.models.project_completion_report import PCR
+from core.models.project_completion_report import PCR, PCRProject
 
 # pylint: disable=unused-argument,redefined-outer-name
 
@@ -189,12 +193,14 @@ class TestLastTrancheProjects:
 
 
 class TestEndpoints:
-    def test_create_defaults_blocked(self, client, mya, make_project):
+    def test_create_defaults_warning(self, client, mya, make_project):
         project = make_project(mya, 1, energy_savings_actual=Decimal(1))
         response = client.get(DEFAULTS_URL, {"meta_project_id": mya.id})
-        assert response.status_code == 400
-        assert response.data["error"] == LAST_TRANCHE_INDICATORS_MESSAGE
-        assert response.data["last_tranche_projects"] == [
+        # only a warning, the PCR can still be raised
+        assert response.status_code == 200
+        warning = response.data["last_tranche_warning"]
+        assert warning["warning"] == LAST_TRANCHE_INDICATORS_WARNING
+        assert warning["last_tranche_projects"] == [
             {
                 "id": project.id,
                 "code": project.code,
@@ -209,27 +215,79 @@ class TestEndpoints:
             }
         ]
 
-    def test_create_defaults_allowed(self, client, mya, make_project):
+    def test_create_defaults_no_warning(self, client, mya, make_project):
         make_project(mya, 1, **FILLED)
         response = client.get(DEFAULTS_URL, {"meta_project_id": mya.id})
         assert response.status_code == 200
+        assert response.data["last_tranche_warning"] is None
 
-    def test_existing_pcr_is_not_blocked(self, client, mya, make_project):
+    def test_existing_pcr_warning(self, client, mya, make_project):
         make_project(mya, 1)
         pcr = PCRFactory.create(meta_project=mya)
         response = client.get(
             DEFAULTS_URL, {"meta_project_id": mya.id, "pcr_id": pcr.id}
         )
         assert response.status_code == 200
+        assert response.data["last_tranche_warning"] is not None
 
-    def test_create_blocked(self, client, mya, make_project):
+    def test_create_allowed_with_missing_indicators(self, client, mya, make_project):
         make_project(mya, 1)
         response = _create_pcr(client, mya)
-        assert response.status_code == 400
-        assert response.data["error"] == LAST_TRANCHE_INDICATORS_MESSAGE
-        assert not PCR.objects.really_all().filter(meta_project=mya).exists()
+        assert response.status_code == 201
+        assert PCR.objects.filter(meta_project=mya).exists()
 
     def test_create_allowed(self, client, mya, make_project):
         make_project(mya, 1, **FILLED)
         response = _create_pcr(client, mya)
         assert response.status_code == 201
+
+
+class TestWorkflow:
+    """
+    The PCR can't be submitted or endorsed until the indicators are filled in.
+    """
+
+    @pytest.fixture
+    def pcr(self, mya, make_project):
+        project = make_project(mya, 1, energy_savings_actual=Decimal(1))
+        pcr = PCR.objects.create(meta_project=mya)
+        PCRProject.objects.create(pcr=pcr, project=project)
+        return fill_pcr_required_data(pcr)
+
+    def _post(self, client, pcr, action):
+        return client.post(
+            reverse(f"project-completion-report-{action}", args=[pcr.id])
+        )
+
+    def test_errors(self, pcr):
+        errors = get_pcr_submission_errors(pcr)
+        assert list(errors) == ["last_tranche_projects"]
+        assert [
+            item["field"]
+            for item in errors["last_tranche_projects"][0]["missing_indicators"]
+        ] == ["total_number_of_technicians_trained_actual"]
+
+    def test_submit_blocked(self, client, pcr):
+        response = self._post(client, pcr, "submit")
+        assert response.status_code == 400
+        assert response.data["error"] == (
+            "PCR cannot be submitted, required data is missing in: "
+            "Last tranche actual impact indicators."
+        )
+        assert "last_tranche_projects" in response.data["errors"]
+        pcr.refresh_from_db()
+        assert pcr.status == PCR.Status.DRAFT
+
+    def test_endorse_blocked(self, client, pcr):
+        PCR.objects.filter(pk=pcr.pk).update(version=2, status=PCR.Status.SUBMITTED)
+        response = self._post(client, pcr, "endorse")
+        assert response.status_code == 400
+        assert "last_tranche_projects" in response.data["errors"]
+        pcr.refresh_from_db()
+        assert pcr.status == PCR.Status.SUBMITTED
+
+    def test_submit_allowed_when_filled(self, client, pcr):
+        pcr.meta_project.projects.update(total_number_of_technicians_trained_actual=1)
+        response = self._post(client, pcr, "submit")
+        assert response.status_code == 200
+        assert response.data["status"] == PCR.Status.SUBMITTED

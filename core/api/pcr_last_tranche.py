@@ -1,6 +1,7 @@
 """
 The check that the actual indicators of the last tranche of a meta project are
-filled in before a PCR is raised for it.
+filled in. When a PCR is raised it is only a warning, the PCR can't be submitted
+or endorsed until they are filled in.
 
 The last tranche is made of the approved projects (not Closed or Transferred)
 of the meta project with the highest tranche number. If no project has a tranche
@@ -18,9 +19,10 @@ from django.db.models import Q
 from core.api.pcr_impact_indicators import BOOLEAN, NOT_PREFILLED_FIELDS
 from core.models.project_metadata import ProjectField
 
-LAST_TRANCHE_INDICATORS_MESSAGE = (
-    "You cannot raise a PCR for this MYA until the actual impact indicators "
-    "for the last tranche of the project are filled in."
+LAST_TRANCHE_INDICATORS_WARNING = (
+    "The actual impact indicators for the last tranche of the project are not "
+    "filled in. The PCR can be raised, but it cannot be submitted until they "
+    "are filled in."
 )
 
 EXCLUDED_PROJECT_STATUSES = ["Closed", "Transferred"]
@@ -86,15 +88,15 @@ def get_last_tranche_missing_indicators(meta_project):
     return result
 
 
-def get_last_tranche_error(meta_project):
+def get_last_tranche_warning(meta_project):
     """
-    The error response data if a PCR can't be raised for the meta project, None
-    otherwise.
+    The warning data if the last tranche indicators of the meta project are not
+    filled in, None otherwise.
     """
     projects = get_last_tranche_missing_indicators(meta_project)
     if not projects:
         return None
     return {
-        "error": LAST_TRANCHE_INDICATORS_MESSAGE,
+        "warning": LAST_TRANCHE_INDICATORS_WARNING,
         "last_tranche_projects": projects,
     }

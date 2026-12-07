@@ -1556,3 +1556,55 @@ def test_increase_version_copies_sdg_applying(admin_user):
     archived_sdg = archived.sustainable_development_goals.get()
     assert archived_sdg.sdg_applying is False
     assert archived_sdg.sdg_not_applying_explanation == "Not relevant"
+
+
+def test_pcr_update_completed_by_date_and_not_applicable_rows(client, admin_user):
+    meta_project = MetaProjectFactory.create()
+    project = ProjectFactory.create(meta_project=meta_project)
+    pcr = PCR.objects.create(meta_project=meta_project)
+    pcr_project = PCRProject.objects.create(pcr=pcr, project=project)
+    detail_url = reverse("project-completion-report-detail", args=[pcr.id])
+    client.force_authenticate(user=admin_user)
+
+    response = client.patch(
+        detail_url,
+        {
+            "metadata": json.dumps(
+                {
+                    "completed_by": PCR.CompletedBy.LEAD_AGENCY,
+                    "completed_by_date": "2026-12-01",
+                    "pcr_projects": [
+                        _pcr_project_payload(
+                            project,
+                            alternative_technologies_not_applicable=True,
+                            enterprises_not_applicable=True,
+                            equipments_not_applicable=False,
+                        )
+                    ],
+                }
+            ),
+            "files": [],
+        },
+        format="multipart",
+    )
+
+    assert response.status_code == 200, response.data
+    pcr.refresh_from_db()
+    pcr_project.refresh_from_db()
+    assert str(pcr.completed_by_date) == "2026-12-01"
+    assert pcr_project.alternative_technologies_not_applicable is True
+    assert pcr_project.enterprises_not_applicable is True
+    assert pcr_project.equipments_not_applicable is False
+
+    response = client.get(detail_url)
+    assert response.data["completed_by_date"] == "2026-12-01"
+    project_data = response.data["pcr_projects"][0]
+    assert project_data["alternative_technologies_not_applicable"] is True
+    assert project_data["enterprises_not_applicable"] is True
+    assert project_data["equipments_not_applicable"] is False
+
+    # the archived version keeps the values
+    pcr.increase_version(admin_user)
+    archived = PCR.objects.really_all().get(latest_pcr=pcr)
+    assert str(archived.completed_by_date) == "2026-12-01"
+    assert archived.pcr_projects.get().enterprises_not_applicable is True

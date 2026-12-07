@@ -62,8 +62,9 @@ def skip_last_tranche_check(monkeypatch):
     # The fixture projects have indicators not filled in on purpose, the check
     # is tested in test_pcr_last_tranche.py
     monkeypatch.setattr(
-        "core.api.views.project_completion_report.pcr.get_last_tranche_error",
-        lambda meta_project: None,
+        "core.api.views.project_completion_report.pcr_validation."
+        "get_last_tranche_missing_indicators",
+        lambda meta_project: [],
     )
 
 
@@ -273,7 +274,6 @@ class TestBuildImpactIndicators:
         assert not build_impact_indicators([])
 
 
-@pytest.mark.usefixtures("skip_last_tranche_check")
 class TestCreate:
     def test_create_defaults(self, client, meta_project_data):
         meta_project, _ = meta_project_data
@@ -421,7 +421,6 @@ class TestCreate:
         assert not PCR.objects.filter(meta_project=meta_project).exists()
 
 
-@pytest.mark.usefixtures("skip_last_tranche_check")
 class TestUpdate:
     @pytest.fixture
     def pcr(self, client, meta_project_data):
@@ -534,6 +533,7 @@ class TestUpdate:
         assert archived.impact_indicators == pcr.impact_indicators
 
 
+@pytest.mark.usefixtures("skip_last_tranche_check")
 class TestSubmitValidation:
     @pytest.fixture
     def pcr(self, meta_project_data):

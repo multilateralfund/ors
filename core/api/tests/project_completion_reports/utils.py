@@ -48,6 +48,7 @@ def fill_pcr_required_data(pcr):
         rating=PCR.Rating.HIGHLY_SATISFACTORY,
         rating_explanation="Explanation",
         completed_by=PCR.CompletedBy.LEAD_AGENCY,
+        completed_by_date=date(2026, 1, 1),
         impact_indicators=[
             {**indicator, "value": _impact_indicator_value(indicator)}
             for indicator in pcr.impact_indicators or []

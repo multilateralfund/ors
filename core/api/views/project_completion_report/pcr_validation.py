@@ -1,6 +1,7 @@
 from django.db.models import F
 
 from core.api.pcr_impact_indicators import is_editable_indicator
+from core.api.pcr_last_tranche import get_last_tranche_missing_indicators
 
 from core.models.project_completion_report import (
     PCR,
@@ -20,6 +21,7 @@ OVERVIEW_REQUIRED_FIELDS = [
     "rating",
     "rating_explanation",
     "completed_by",
+    "completed_by_date",
 ]
 
 PCR_PROJECT_REQUIRED_FIELDS = ["funds_disbursed", "planned_date_of_completion"]
@@ -29,6 +31,9 @@ PCR_PROJECT_ROWS_REQUIRED_FIELDS = {
     "enterprises": ["name", "address"],
     "equipments": ["name", "description", "disposal_type", "disposal_date"],
 }
+# The rows lists of a PCR project are not required if marked as not applicable
+# (e.g. `enterprises` by `enterprises_not_applicable`)
+NOT_APPLICABLE_SUFFIX = "_not_applicable"
 
 # The PCR form tab of each section, used in the error summary
 SECTION_TITLES = {
@@ -41,6 +46,7 @@ SECTION_TITLES = {
     "gender_mainstreamings": "Gender mainstreaming",
     "sustainable_development_goals": "SDGs",
     "supporting_evidences": "Other supporting evidence",
+    "last_tranche_projects": "Last tranche actual impact indicators",
 }
 
 
@@ -134,6 +140,8 @@ def _get_pcr_projects_errors(pcr_projects):
     for pcr_project in pcr_projects:
         project_errors = _get_missing_fields(pcr_project, PCR_PROJECT_REQUIRED_FIELDS)
         for field, row_fields in PCR_PROJECT_ROWS_REQUIRED_FIELDS.items():
+            if getattr(pcr_project, f"{field}{NOT_APPLICABLE_SUFFIX}"):
+                continue
             rows_errors = _get_rows_errors(
                 list(getattr(pcr_project, field).all()), row_fields
             )
@@ -186,6 +194,8 @@ def get_pcr_submission_errors(pcr):
     - `pcr_projects`: the errors of each invalid PCR project by project id
     - `impact_indicators`: the required message by indicator field name (only
       the indicators filled by the user)
+    - `last_tranche_projects`: the projects of the last tranche of the meta
+      project with actual indicators not filled in (in the projects module)
     """
     pcr_projects = list(
         PCRProject.objects.filter(pcr=pcr)
@@ -248,6 +258,8 @@ def get_pcr_submission_errors(pcr):
         ),
     }
     errors.update({field: value for field, value in sections_errors.items() if value})
+    if last_tranche_projects := get_last_tranche_missing_indicators(pcr.meta_project):
+        errors["last_tranche_projects"] = last_tranche_projects
     return errors
 
 

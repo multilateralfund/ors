@@ -209,6 +209,11 @@ class PCR(models.Model):
         null=True,
         help_text="Completion report done by...",
     )
+    completed_by_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Date of the completion report",
+    )
     date_created = models.DateTimeField(auto_now_add=True)
     date_updated = models.DateTimeField(auto_now=True)
     submission_date = models.DateField(
@@ -389,6 +394,16 @@ class PCRProject(models.Model):
         help_text="Funds disbursed entered in the PCR summary of key data.",
     )
     planned_date_of_completion = models.DateField(null=True, blank=True)
+    alternative_technologies_not_applicable = models.BooleanField(
+        default=False,
+        help_text="Alternative technologies marked as N/A, no rows are required",
+    )
+    enterprises_not_applicable = models.BooleanField(
+        default=False, help_text="Enterprises marked as N/A, no rows are required"
+    )
+    equipments_not_applicable = models.BooleanField(
+        default=False, help_text="Equipment marked as N/A, no rows are required"
+    )
     date_created = models.DateTimeField(auto_now_add=True)
     date_updated = models.DateTimeField(auto_now=True)
 

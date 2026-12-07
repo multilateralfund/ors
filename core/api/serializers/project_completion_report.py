@@ -286,8 +286,11 @@ class PCRProjectSerializer(serializers.ModelSerializer):
             "funds_returned",
             "planned_date_of_completion",
             "alternative_technologies",
+            "alternative_technologies_not_applicable",
             "enterprises",
+            "enterprises_not_applicable",
             "equipments",
+            "equipments_not_applicable",
         ]
 
 
@@ -678,6 +681,7 @@ class PCRDetailSerializer(serializers.ModelSerializer):
             "country",
             "country_id",
             "completed_by",
+            "completed_by_date",
             "decision_ids",
             "decisions",
             "learned_lessons",
@@ -780,6 +784,7 @@ class PCRCreateSerializer(serializers.ModelSerializer):
             "additional_comments",
             "addresses",
             "completed_by",
+            "completed_by_date",
             "decision_ids",
             "delay_causes",
             "financial_figures_status",
@@ -975,6 +980,7 @@ class PCRUpdateSerializer(serializers.ModelSerializer):
             "rating_explanation_other",
             "sustainable_development_goals",
             "completed_by",
+            "completed_by_date",
         ]
         # Filled by the server on submit
         read_only_fields = ["submission_date"]
@@ -1420,8 +1426,6 @@ class PCRMetaProjectSerializer(serializers.ModelSerializer):
     cluster = serializers.SlugRelatedField("name", read_only=True)
     cluster_id = serializers.IntegerField(read_only=True, allow_null=True)
 
-    MYA_COMPLETED_STATUSES = ["Completed", "Transferred"]
-
     class Meta:
         model = MetaProject
         fields = [
@@ -1497,7 +1501,8 @@ class PCRMetaProjectSerializer(serializers.ModelSerializer):
             return project.status.name if project and project.status else None
         if obj.type == MetaProject.MetaProjectType.MYA:
             if all(
-                project.status and project.status.name in self.MYA_COMPLETED_STATUSES
+                project.status
+                and project.status.name in MetaProject.COMPLETED_PROJECT_STATUSES
                 for project in projects
             ):
                 return "Completed"

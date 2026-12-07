@@ -18,7 +18,7 @@ from rest_framework.test import APIClient
 
 from core.api.export.pcr.constants import SECTION_KEYS
 from core.api.export.pcr.generate import generate_pcr_export
-from core.api.export.pcr.sections import months_between
+from core.api.export.pcr.sections import PCRDocumentBuilder, months_between
 from core.api.tests.conftest import pdf_text
 from core.api.tests.factories import (
     AgencyFactory,
@@ -528,3 +528,42 @@ class TestPCRSubmissionYearFilter:
 )
 def test_months_between(start, end, months):
     assert months_between(start, end) == months
+
+
+def test_completed_by_date_and_not_applicable_rows(
+    lead_agency, project_approved_status
+):
+    meta_project = MetaProjectFactory.create(lead_agency=lead_agency)
+    projects = [
+        ProjectFactory.create(
+            meta_project=meta_project,
+            agency=lead_agency,
+            submission_status=project_approved_status,
+        )
+        for _ in range(2)
+    ]
+    pcr = PCR.objects.create(meta_project=meta_project)
+    for project in projects:
+        PCRProject.objects.create(pcr=pcr, project=project)
+    fill_pcr_required_data(pcr)
+    PCRProject.objects.filter(project=projects[0]).update(
+        alternative_technologies_not_applicable=True,
+        enterprises_not_applicable=True,
+        equipments_not_applicable=True,
+    )
+    pcr.refresh_from_db()
+    builder = PCRDocumentBuilder(pcr, projects)
+
+    overview_fields = builder.build_overview()[-1].items
+    assert ("Date", date(2026, 1, 1)) in overview_fields
+
+    _, technologies, enterprises, equipments = builder.build_summary_of_key_data()
+    code_na, code = projects[0].code, projects[1].code
+    assert technologies.rows[0] == [code_na, "N/A", "N/A"]
+    assert technologies.rows[1][0] == code
+    assert enterprises.rows == [
+        [code_na, "N/A", "N/A"],
+        [code, "Enterprise", "Address"],
+    ]
+    assert equipments.rows[0] == [code_na, "N/A", "N/A", "N/A", "N/A"]
+    assert equipments.rows[1][:3] == [code, "Equipment", "Description"]
