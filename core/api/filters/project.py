@@ -127,6 +127,15 @@ class ProjectFilter(filters.FilterSet):
         queryset=Agency.objects.all(),
         widget=CSVWidget,
     )
+    meta_project_id = filters.ModelMultipleChoiceFilter(
+        field_name="meta_project",
+        queryset=MetaProject.objects.all(),
+        widget=CSVWidget,
+        help_text=(
+            "Comma separated meta project ids, e.g. to export a single PCR from "
+            "the PCR view"
+        ),
+    )
 
     pcr_submission_date = filters.DateFromToRangeFilter(
         method="filter_pcr_submission_date",

@@ -7,7 +7,7 @@ from unittest.mock import patch
 import docx
 import openpyxl
 import pytest
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.db import connection
@@ -282,6 +282,81 @@ class TestCreatePCRExport:
 
         response, _ = _create_export(client, _pcr_user("PCR - Viewer", other_agency))
         assert response.data["pcr_count"] == 1
+
+
+class TestSinglePCRExport:
+    """
+    The export of a single PCR, from the PCR view ("Download PCR"), with the
+    same options as the bulk extraction.
+    """
+
+    def test_single_pcr(self, client, full_access_user, _setup_export):
+        pcr = _setup_export
+        response, mock_delay = _create_export(
+            client,
+            full_access_user,
+            params=f"?meta_project_id={pcr.meta_project_id}",
+            output_format="docx",
+            sections=["overview"],
+        )
+        assert response.status_code == 201
+        assert response.data["pcr_count"] == 1
+        mock_delay.assert_called_once_with(response.data["id"])
+        export = PCRExport.objects.get(id=response.data["id"])
+        assert export.meta_project_ids == [pcr.meta_project_id]
+        assert export.output_format == "docx"
+
+    @pytest.mark.parametrize(
+        "group_name", ["PCR - Viewer", "PCR - Submitter", "PCR - Secretariat"]
+    )
+    def test_agencies_and_secretariat(
+        self, client, lead_agency, group_name, _setup_export
+    ):
+        pcr = _setup_export
+        user = _pcr_user(group_name, lead_agency)
+        if group_name == "PCR - Secretariat":
+            user.user_permissions.add(
+                *Permission.objects.filter(codename="can_view_all_agencies")
+            )
+        response, _ = _create_export(
+            client, user, params=f"?meta_project_id={pcr.meta_project_id}"
+        )
+        assert response.status_code == 201
+        assert response.data["pcr_count"] == 1
+
+    def test_other_agency_pcr(self, client, _setup_export):
+        pcr = _setup_export
+        other_agency = AgencyFactory.create(name="Other agency", code="OTH")
+        response, mock_delay = _create_export(
+            client,
+            _pcr_user("PCR - Viewer", other_agency),
+            params=f"?meta_project_id={pcr.meta_project_id}",
+        )
+        assert response.status_code == 400
+        mock_delay.assert_not_called()
+
+    def test_current_version_only(
+        self, client, full_access_user, admin_user, _setup_export
+    ):
+        pcr = _setup_export
+        pcr.increase_version(admin_user)
+        PCR.objects.filter(pk=pcr.pk).update(addresses="Current version")
+        response, _ = _create_export(
+            client,
+            full_access_user,
+            params=f"?meta_project_id={pcr.meta_project_id}",
+            output_format="xlsx",
+            sections=["overview"],
+        )
+        assert response.data["pcr_count"] == 1
+        _, content = _run_and_download(client, response)
+        wb = openpyxl.load_workbook(io.BytesIO(content))
+        # one row for the PCR, the archived version is not exported
+        assert [row[0] for row in list(wb["PCRs"].values)[1:]] == ["ROM/NEW/1"]
+        overview_values = {
+            value for row in wb["Overview"].values for value in row if value
+        }
+        assert "Current version" in overview_values
 
 
 class TestPCRExportFile:
