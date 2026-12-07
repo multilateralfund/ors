@@ -1,10 +1,14 @@
-import Link from '@ors/components/ui/Link/Link'
-import { Pagination } from '@ors/components/ui/Pagination/Pagination'
 import { formatDate } from '@ors/components/manage/Blocks/AnnualProgressReport/utils'
-import { useGetPCRSubmissionLog } from '../hooks/useGetPCRSubmissionLog'
-import { PCRSubmissionLogItem } from '../interfaces'
+import { Pagination } from '@ors/components/ui/Pagination/Pagination'
 import { pcrFieldsMapping, pcrStatusColors } from '../constants'
+import { PCRSubmissionLogItem } from '../interfaces'
+import { getHistoryUserName } from '../utils'
+import { useGetPCRSubmissionLog } from '../hooks/useGetPCRSubmissionLog'
 
+import { FaLock, FaLockOpen } from 'react-icons/fa6'
+import { IoEllipse } from 'react-icons/io5'
+import { useLocation } from 'wouter'
+import { map, times } from 'lodash'
 import {
   Box,
   Skeleton,
@@ -17,22 +21,15 @@ import {
   TableSortLabel,
   Tooltip,
 } from '@mui/material'
-import { IoEllipse } from 'react-icons/io5'
-import { FiEdit, FiEye } from 'react-icons/fi'
-import { map, times } from 'lodash'
 
-type LogColumn = {
+type LogColumnType = {
   id: string
   label: string
   sortable?: boolean
   getValue: (item: PCRSubmissionLogItem) => React.ReactNode
 }
 
-const getUserName = ({ user }: PCRSubmissionLogItem) =>
-  [user?.first_name, user?.last_name].filter(Boolean).join(' ') ||
-  user?.username
-
-const columns: LogColumn[] = [
+const columns: LogColumnType[] = [
   {
     id: 'created_at',
     label: 'Date',
@@ -43,7 +40,12 @@ const columns: LogColumn[] = [
     id: 'umbrella_code',
     label: pcrFieldsMapping.metacode,
     sortable: true,
-    getValue: (item) => item.umbrella_code ?? '-',
+    getValue: (item) =>
+      item.umbrella_code ? (
+        <span className="underline">{item.umbrella_code}</span>
+      ) : (
+        '-'
+      ),
   },
   {
     id: 'country',
@@ -60,7 +62,22 @@ const columns: LogColumn[] = [
   {
     id: 'description',
     label: 'Event',
-    getValue: (item) => item.description,
+    getValue: ({ description, lock_action }) => (
+      <div className="inline-flex items-center gap-1.5">
+        <span>{description}</span>
+        {lock_action && (
+          <Tooltip title={lock_action} placement="top" arrow>
+            <span className="inline-flex shrink-0">
+              {lock_action === 'Locked' ? (
+                <FaLock className="text-rose-800" />
+              ) : (
+                <FaLockOpen className="text-green-700" />
+              )}
+            </span>
+          </Tooltip>
+        )}
+      </div>
+    ),
   },
   {
     id: 'status',
@@ -81,35 +98,44 @@ const columns: LogColumn[] = [
   {
     id: 'user',
     label: 'User',
-    getValue: getUserName,
+    getValue: getHistoryUserName,
   },
 ]
 
 const PCRSubmissionLog = ({
-  logApi,
+  submissionLog,
 }: {
-  logApi: ReturnType<typeof useGetPCRSubmissionLog>
+  submissionLog: ReturnType<typeof useGetPCRSubmissionLog>
 }) => {
-  const { data, results, count, loading, params, setParams } = logApi
+  const [_, setLocation] = useLocation()
+
+  const { data, results, count, loading, params, setParams } = submissionLog
 
   const limit = params.limit || 50
   const page = Math.floor((params.offset || 0) / limit) + 1
   const pages = Math.ceil((count || 0) / limit)
 
-  const ordering: string = params.ordering || '-created_at'
+  const loadingRows = results?.length || limit
+
+  const ordering = params.ordering || '-created_at'
   const orderBy = ordering.replace(/^-/, '')
   const order = ordering.startsWith('-') ? 'desc' : 'asc'
 
   const onSort = (field: string) => {
     const isAsc = orderBy === field && order === 'asc'
+
     setParams({ ordering: isAsc ? `-${field}` : field, offset: 0 })
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <Box className="SimpleTable bg-white px-0 py-2 lg:px-4">
+      <Box className="SimpleTable w-0 min-w-full bg-white px-4 py-2">
         <TableContainer>
-          <Table aria-label="PCR submissions log" size="small">
+          <Table
+            aria-label="PCR submissions log"
+            className="min-w-[60rem]"
+            size="small"
+          >
             <TableHead className="select-none uppercase">
               <TableRow>
                 {map(columns, ({ id, label, sortable }) => (
@@ -119,8 +145,6 @@ const PCRSubmissionLog = ({
                     sortDirection={orderBy === id ? order : false}
                   >
                     {sortable ? (
-                      // The sort arrow is positioned outside of the label, so the
-                      // header text is centered like the column values
                       <TableSortLabel
                         className="relative [&_.MuiTableSortLabel-icon]:absolute [&_.MuiTableSortLabel-icon]:left-full"
                         active={orderBy === id}
@@ -134,14 +158,13 @@ const PCRSubmissionLog = ({
                     )}
                   </TableCell>
                 ))}
-                <TableCell align="center">Action</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {!data || loading ? (
-                times(10, (index) => (
+                times(loadingRows, (index) => (
                   <TableRow key={index}>
-                    {times(columns.length + 1, (cellIndex) => (
+                    {times(columns.length, (cellIndex) => (
                       <TableCell key={cellIndex}>
                         <Skeleton />
                       </TableCell>
@@ -150,40 +173,24 @@ const PCRSubmissionLog = ({
                 ))
               ) : results.length > 0 ? (
                 map(results, (item) => (
-                  <TableRow key={item.id} tabIndex={-1}>
+                  <TableRow
+                    key={item.id}
+                    hover
+                    className="cursor-pointer"
+                    onClick={() =>
+                      setLocation(`/pcr/${item.meta_project_id}/${item.pcr_id}`)
+                    }
+                  >
                     {map(columns, ({ id, getValue }) => (
                       <TableCell key={id} align="center">
                         {getValue(item)}
                       </TableCell>
                     ))}
-                    <TableCell align="center">
-                      <div className="flex items-center justify-center">
-                        <Link
-                          className="inline-flex p-2 hover:text-secondary"
-                          href={`/pcr/${item.meta_project_id}/${item.pcr_id}`}
-                          underline="none"
-                        >
-                          <FiEye size={16} />
-                        </Link>
-                        {item.pcr_editable && (
-                          <>
-                            <span>/</span>
-                            <Link
-                              className="inline-flex p-2 hover:text-secondary"
-                              href={`/pcr/${item.meta_project_id}/${item.pcr_id}/edit`}
-                              underline="none"
-                            >
-                              <FiEdit size={16} />
-                            </Link>
-                          </>
-                        )}
-                      </div>
-                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell align="center" colSpan={columns.length + 1}>
+                  <TableCell align="center" colSpan={columns.length}>
                     No submissions found.
                   </TableCell>
                 </TableRow>
@@ -195,10 +202,10 @@ const PCRSubmissionLog = ({
       {pages > 1 && (
         <div className="flex items-center justify-center">
           <Pagination
-            count={pages}
             page={page}
-            loading={loading}
+            count={pages}
             siblingCount={1}
+            loading={loading}
             onPaginationChanged={(newPage) => {
               setParams({ limit, offset: ((newPage || 1) - 1) * limit })
             }}

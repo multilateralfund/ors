@@ -3,6 +3,7 @@ import { Fragment, useContext } from 'react'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
 import { SectionTitle } from './ViewHelperComponents'
 import { PCRHistoryItem } from '../../interfaces'
+import { getHistoryUserName } from '../../utils'
 
 import { FaLock, FaLockOpen } from 'react-icons/fa6'
 import { Divider } from '@mui/material'
@@ -11,8 +12,8 @@ import cx from 'classnames'
 import dayjs from 'dayjs'
 
 const HistoryItem = ({ item }: { item: PCRHistoryItem }) => {
-  const { first_name, last_name, username, email } = item.user
-  const fullName = [first_name, last_name].filter(Boolean).join(' ') || username
+  const { username, email } = item.user
+  const fullName = getHistoryUserName(item)
 
   const creationDate = dayjs(item.created_at).format('MMMM DD, YYYY at h:mm A')
 

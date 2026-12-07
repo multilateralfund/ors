@@ -35,6 +35,7 @@ import {
   PCRSupportingEvidencesData,
   FormattedSupportingEvidencesData,
   PCRLastTrancheErrorType,
+  PCRHistoryItem,
   OptionsType,
 } from './interfaces'
 import { useGetPCRDefaults } from './hooks/useGetPCRDefaults'
@@ -943,3 +944,7 @@ export const getLastTrancheError = (
   data: any,
 ): PCRLastTrancheErrorType | null =>
   Array.isArray(data?.last_tranche_projects) ? data : null
+
+export const getHistoryUserName = ({ user }: PCRHistoryItem) =>
+  [user?.first_name, user?.last_name].filter(Boolean).join(' ') ||
+  user?.username
