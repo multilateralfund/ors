@@ -219,9 +219,6 @@ export type PCRSubmissionLogItem = PCRHistoryItem & {
   lead_agency: string | null
   status: string
   version: number
-  current_status: string
-  current_version: number
-  pcr_editable: boolean
 }
 
 type DelayCluster = {

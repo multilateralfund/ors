@@ -1,4 +1,3 @@
-import Link from '@ors/components/ui/Link/Link'
 import { formatDate } from '@ors/components/manage/Blocks/AnnualProgressReport/utils'
 import { Pagination } from '@ors/components/ui/Pagination/Pagination'
 import { pcrFieldsMapping, pcrStatusColors } from '../constants'
@@ -6,8 +5,9 @@ import { PCRSubmissionLogItem } from '../interfaces'
 import { getHistoryUserName } from '../utils'
 import { useGetPCRSubmissionLog } from '../hooks/useGetPCRSubmissionLog'
 
+import { FaLock, FaLockOpen } from 'react-icons/fa6'
 import { IoEllipse } from 'react-icons/io5'
-import { FiEye } from 'react-icons/fi'
+import { useLocation } from 'wouter'
 import { map, times } from 'lodash'
 import {
   Box,
@@ -40,7 +40,12 @@ const columns: LogColumnType[] = [
     id: 'umbrella_code',
     label: pcrFieldsMapping.metacode,
     sortable: true,
-    getValue: (item) => item.umbrella_code ?? '-',
+    getValue: (item) =>
+      item.umbrella_code ? (
+        <span className="underline">{item.umbrella_code}</span>
+      ) : (
+        '-'
+      ),
   },
   {
     id: 'country',
@@ -57,7 +62,22 @@ const columns: LogColumnType[] = [
   {
     id: 'description',
     label: 'Event',
-    getValue: (item) => item.description,
+    getValue: ({ description, lock_action }) => (
+      <div className="inline-flex items-center gap-1.5">
+        <span>{description}</span>
+        {lock_action && (
+          <Tooltip title={lock_action} placement="top" arrow>
+            <span className="inline-flex shrink-0">
+              {lock_action === 'Locked' ? (
+                <FaLock className="text-rose-800" />
+              ) : (
+                <FaLockOpen className="text-green-700" />
+              )}
+            </span>
+          </Tooltip>
+        )}
+      </div>
+    ),
   },
   {
     id: 'status',
@@ -87,6 +107,8 @@ const PCRSubmissionLog = ({
 }: {
   submissionLog: ReturnType<typeof useGetPCRSubmissionLog>
 }) => {
+  const [_, setLocation] = useLocation()
+
   const { data, results, count, loading, params, setParams } = submissionLog
 
   const limit = params.limit || 50
@@ -107,9 +129,13 @@ const PCRSubmissionLog = ({
 
   return (
     <div className="flex flex-col gap-6">
-      <Box className="SimpleTable bg-white px-4 py-2">
+      <Box className="SimpleTable w-0 min-w-full bg-white px-4 py-2">
         <TableContainer>
-          <Table aria-label="PCR submissions log" size="small">
+          <Table
+            aria-label="PCR submissions log"
+            className="min-w-[60rem]"
+            size="small"
+          >
             <TableHead className="select-none uppercase">
               <TableRow>
                 {map(columns, ({ id, label, sortable }) => (
@@ -132,14 +158,13 @@ const PCRSubmissionLog = ({
                     )}
                   </TableCell>
                 ))}
-                <TableCell align="center">Action</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {!data || loading ? (
                 times(loadingRows, (index) => (
                   <TableRow key={index}>
-                    {times(columns.length + 1, (cellIndex) => (
+                    {times(columns.length, (cellIndex) => (
                       <TableCell key={cellIndex}>
                         <Skeleton />
                       </TableCell>
@@ -148,26 +173,24 @@ const PCRSubmissionLog = ({
                 ))
               ) : results.length > 0 ? (
                 map(results, (item) => (
-                  <TableRow key={item.id} tabIndex={-1}>
+                  <TableRow
+                    key={item.id}
+                    hover
+                    className="cursor-pointer"
+                    onClick={() =>
+                      setLocation(`/pcr/${item.meta_project_id}/${item.pcr_id}`)
+                    }
+                  >
                     {map(columns, ({ id, getValue }) => (
                       <TableCell key={id} align="center">
                         {getValue(item)}
                       </TableCell>
                     ))}
-                    <TableCell align="center">
-                      <Link
-                        href={`/pcr/${item.meta_project_id}/${item.pcr_id}`}
-                        className="inline-flex p-2 hover:text-secondary"
-                        underline="none"
-                      >
-                        <FiEye size={16} />
-                      </Link>
-                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell align="center" colSpan={columns.length + 1}>
+                  <TableCell align="center" colSpan={columns.length}>
                     No submissions found.
                   </TableCell>
                 </TableRow>

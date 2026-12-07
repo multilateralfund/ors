@@ -488,10 +488,10 @@ const PCRListingWrapper = () => {
           <PCRFiltersSelectedOpts {...filtersProps} view={filtersView} />
         </div>
         <div>
-          <div className="flex flex-wrap items-end justify-between gap-2 border-0 border-b border-solid border-primary">
+          <div className="flex flex-col-reverse gap-2 border-0 border-b border-solid border-primary md:flex-row md:items-end md:justify-between">
             <Tabs
               aria-label="PCR listing tabs"
-              className="sectionsTabs pcrTabs"
+              className="sectionsTabs pcrTabs md:min-w-0 md:flex-1"
               variant="scrollable"
               scrollButtons="auto"
               allowScrollButtonsMobile
@@ -507,7 +507,7 @@ const PCRListingWrapper = () => {
               ))}
             </Tabs>
             {(isLogTab || view !== 'projects') && (
-              <div className="pb-2">
+              <div className="pb-2 md:shrink-0">
                 <PCRStatusLegend />
               </div>
             )}
