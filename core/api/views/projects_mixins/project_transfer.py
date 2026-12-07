@@ -30,15 +30,13 @@ class ProjectTransferMixin:
                         required=True,
                     ),
                     "metadata": serializers.CharField(
-                        help_text=(
-                            """
+                        help_text=("""
                             JSON metadata string.(map by filename):
                                 {
                                     "test_document_1.xlsx": "endorsement_letter",
                                     "test_document_2.xlsx": "verification_report"
                                 }
-                        """
-                        ),
+                        """),
                         required=True,
                     ),
                     "agency": serializers.IntegerField(

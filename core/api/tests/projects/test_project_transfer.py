@@ -11,7 +11,6 @@ from core.api.tests.factories import ProjectSubmissionStatusFactory
 from core.api.tests.factories import UserFactory
 from core.models import Project
 
-
 pytestmark = pytest.mark.django_db
 
 

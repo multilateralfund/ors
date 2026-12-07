@@ -16,7 +16,6 @@ from core.models.country_programme_archive import CPReportArchive
 from core.tasks import send_mail_report_create
 from core.utils import IMPORT_DB_MAX_YEAR, VALIDATION_MIN_YEAR
 
-
 # pylint: disable=W0223
 
 

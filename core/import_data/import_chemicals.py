@@ -120,7 +120,9 @@ def import_data(cls, file_path, exclude=None, uncontrolled_group_id=None):
                     ozone_id=substance_ozone_id
                 ).id
             except Blend.DoesNotExist:
-                logger.warning(f"⚠️ blend with ozone_id {blend_ozone_id} does not exist")
+                logger.warning(
+                    f"⚠️ blend with ozone_id {blend_ozone_id} does not exist"
+                )
                 continue
             except Substance.DoesNotExist:
                 logger.warning(

@@ -94,7 +94,6 @@ from core.models.time_frame import TimeFrame
 from core.models.usage import ExcludedUsage, Usage
 from core.models.blend import Blend, BlendAltName
 
-
 User = get_user_model()
 
 

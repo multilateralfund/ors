@@ -20,7 +20,7 @@ from core.api.auth_redirect import login_redirect_exception_handler
 def test_document_navigation_redirects_when_cookie_is_missing():
     client = APIClient()
     response = client.get(
-        reverse("rest_user_details") + "?project_id=44063&output_format=docx",
+        "/api/auth/user/?project_id=44063&output_format=docx",
         HTTP_SEC_FETCH_MODE="navigate",
         HTTP_ACCEPT="text/html",
     )

@@ -6,7 +6,6 @@ from django.db import transaction
 from core.models import Project
 from core.models.project_dates import is_same_month
 
-
 TARGETS = (
     ("IRQ/PHA/58/INV/09", "Dec-25", None),
     ("ALG/PHA/66/INV/76", "Dec-26", "Dec-18"),

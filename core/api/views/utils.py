@@ -33,7 +33,6 @@ from core.models.business_plan import BusinessPlan
 from core.models.country_programme import CPRecord, CPReport, CPReportFormatRow
 from core.models.country_programme_archive import CPRecordArchive, CPReportArchive
 
-
 BPACTIVITY_ORDERING_FIELDS = [
     "agency__name",
     "title",

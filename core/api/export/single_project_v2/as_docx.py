@@ -62,11 +62,11 @@ class ProjectsV2ProjectExportDocx:
             for e in self.doc.element.body:
                 if isinstance(e, CT_P) and after_p_text == e.text.strip().lower():
                     found_p = e
-                elif isinstance(e, CT_Tbl) and found_p:
+                elif isinstance(e, CT_Tbl) and found_p is not None:
                     found = Table(e, self.doc)
                     break
 
-        if found and found_p and not exclude_from_cleanup:
+        if found and found_p is not None and not exclude_from_cleanup:
             self._known_tables.append((found_p, found))
 
         return found
@@ -103,7 +103,7 @@ class ProjectsV2ProjectExportDocx:
     @staticmethod
     def remove_empty_table(table: Table, paragraph: CT_P | None):
         table._element.getparent().remove(table._element)
-        if paragraph:
+        if paragraph is not None:
             paragraph.getparent().remove(paragraph)
 
     def remove_empty_tables(self):

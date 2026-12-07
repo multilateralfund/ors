@@ -112,6 +112,9 @@ class TestCustomTokenLifetime:
 
         assert response.status_code == status.HTTP_200_OK
         assert "access_token" in response.data
+        # the current and the legacy key names both carry the long-lived tokens
+        assert response.data["access"] == response.data["access_token"]
+        assert response.data["refresh"] == response.data["refresh_token"]
 
         token_str = response.data.get("access_token")
         token = AccessToken(token_str)
@@ -126,7 +129,9 @@ class TestCustomTokenLifetime:
         ).total_seconds()
         assert abs(lifetime_seconds - expected_lifetime) < self.token_lifetime_tolerance
 
-    def _login_and_refresh(self, client, username, is_external_service):
+    def _login_and_refresh(
+        self, client, username, is_external_service, refresh_url=None
+    ):
         user = UserFactory.create(
             username=username, is_external_service=is_external_service
         )
@@ -140,7 +145,8 @@ class TestCustomTokenLifetime:
         assert response.status_code == status.HTTP_200_OK
 
         refresh_response = client.post(
-            reverse("token_refresh"), {"refresh": response.data["refresh_token"]}
+            refresh_url or reverse("token_refresh"),
+            {"refresh": response.data["refresh_token"]},
         )
         assert refresh_response.status_code == status.HTTP_200_OK
         return response, refresh_response
@@ -174,3 +180,13 @@ class TestCustomTokenLifetime:
         assert int(response.data["access_token_expiration"].timestamp()) == (
             token.payload["exp"]
         )
+
+    def test_external_service_user_refresh_without_trailing_slash(self, client):
+        # dj_rest_auth also routes "token/refresh" without the slash; it must
+        # still reach the custom view, not the default one
+        login_response, response = self._login_and_refresh(
+            client, "external_service", True, refresh_url="/api/auth/token/refresh"
+        )
+        token = AccessToken(response.data["access"])
+        login_token = AccessToken(login_response.data["access"])
+        assert token.payload["exp"] == login_token.payload["exp"]

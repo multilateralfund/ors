@@ -5,7 +5,6 @@ from django.db import transaction
 
 from core.models.project_metadata import ProjectType
 
-
 logger = logging.getLogger(__name__)
 
 

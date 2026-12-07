@@ -24,7 +24,6 @@ from core.api.views.mya_export import HEADERS as MYA_HEADERS
 from core.api.views.mya_export import MyaExport
 from core.models.project import Project
 
-
 # Poisson rates for mock impact-metric filling, keyed by project class.
 # Rates are per $1M of project funding (total_fund).
 

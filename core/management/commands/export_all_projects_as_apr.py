@@ -31,7 +31,6 @@ from core.models import (
     Project,
 )
 
-
 # Calculated fields - not stored as "denorm" fields, but computable after
 # populate_derived_fields() populates them
 COMPUTED_FIELDS = {

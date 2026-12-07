@@ -6,7 +6,6 @@ via abbreviation (WAS→ASP, ECA→EUR).
 
 from django.db import migrations
 
-
 # Non-canonical region abbr → canonical APR region abbr
 REGION_ABBR_REMAP = {
     "WAS": "ASP",  # West Asia → Asia and the Pacific

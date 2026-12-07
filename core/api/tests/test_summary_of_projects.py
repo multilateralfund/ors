@@ -11,7 +11,6 @@ from core.api.tests.factories import MeetingFactory
 from core.api.tests.factories import ProjectClusterFactory
 from core.api.tests.factories import ProjectFactory
 
-
 pytestmark = pytest.mark.django_db
 
 

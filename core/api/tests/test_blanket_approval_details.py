@@ -18,7 +18,6 @@ from core.api.tests.factories import (
 from core.api.views.blanket_approval_details import BlanketApprovalDetailsViewset
 from core.models.project import ProjectOdsOdp
 
-
 pytestmark = pytest.mark.django_db
 # pylint: disable=protected-access
 

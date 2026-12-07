@@ -15,7 +15,6 @@ from core.import_data.utils import (
 from core.models.project import ProjectFund, ProjectOdsOdp
 from core.models.substance import Substance
 
-
 logger = logging.getLogger(__name__)
 
 MAX_ODP_COIMT = 5

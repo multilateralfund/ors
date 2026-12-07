@@ -37,8 +37,8 @@ class CustomLoginView(LoginView):
             access.payload["exp"] = int((current_time + duration).timestamp())
 
             # Override the tokens in the response data
-            response.data["access_token"] = str(access)
-            response.data["refresh_token"] = str(refresh)
+            response.data["access"] = str(access)
+            response.data["refresh"] = str(refresh)
 
             # Also update the cookie tokens if they exist
             if hasattr(response, "set_cookie"):
@@ -56,6 +56,12 @@ class CustomLoginView(LoginView):
                     httponly=True,
                     samesite="Lax",
                 )
+
+        # dj-rest-auth >= 4 names the tokens "access"/"refresh"; keep the old
+        # names too, API clients (e.g. external services) read "access_token".
+        if "access" in response.data:
+            response.data["access_token"] = response.data["access"]
+            response.data["refresh_token"] = response.data.get("refresh", "")
 
         return response
 

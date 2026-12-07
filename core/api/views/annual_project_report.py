@@ -73,7 +73,6 @@ from core.tasks import (
     update_project_statuses_after_apr_endorsement,
 )
 
-
 # pylint: disable=C0302,R0914
 
 

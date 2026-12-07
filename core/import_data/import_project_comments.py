@@ -8,7 +8,6 @@ from core.import_data.utils import get_object_by_code
 from core.models import Project
 from core.models.project import ProjectComment
 
-
 logger = logging.getLogger(__name__)
 
 

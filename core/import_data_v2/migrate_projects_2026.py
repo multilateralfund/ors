@@ -2,9 +2,8 @@
 
 from typing import cast
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 import pandas as pd
-import pytz
 from decimal import Decimal
 
 from django.db import transaction
@@ -80,11 +79,9 @@ def update_field(project, field_name, new_value, logging_message=True):
     updated = False
     if current_value != new_value:
         if logging_message:
-            logger.warning(
-                f"""⚠️ Updating field '{field_name}' for project with legacy
+            logger.warning(f"""⚠️ Updating field '{field_name}' for project with legacy
                     code '{project.legacy_code}' from '{current_value}' to '{new_value}'
-            """
-            )
+            """)
         setattr(project, field_name, new_value)
         updated = True
     return updated
@@ -160,11 +157,9 @@ def create_new_project(row, dry_run=True):
     meeting_number = row["CODE"].split("/")[2]
     meeting = Meeting.objects.filter(number=meeting_number).first()
     if not meeting:
-        logger.warning(
-            f"""⚠️ Meeting with number '{meeting_number}' not found while
+        logger.warning(f"""⚠️ Meeting with number '{meeting_number}' not found while
             processing project with legacy code '{row["CODE"]}'
-            """
-        )
+            """)
 
     approved_submission_status = ProjectSubmissionStatus.objects.filter(
         name__iexact="Approved"
@@ -513,11 +508,9 @@ def process_ods_production_fields_sheet(dry_run=True, legacy_codes_to_ignore=[])
     df = pd.read_excel(file_path, sheet_name="ODS Production", header=0).fillna("")
     for _, row in df.iterrows():
         if row["CODE"] in legacy_codes_to_ignore:
-            logger.info(
-                f"""Skipping project with legacy code '{row["CODE"]}' as it is
+            logger.info(f"""Skipping project with legacy code '{row["CODE"]}' as it is
                 in the ignore list extracted from C+P sheets
-                """
-            )
+                """)
             continue
         project = Project.objects.filter(legacy_code=row["CODE"]).first()
 
@@ -595,11 +588,9 @@ def process_funding_fields_sheet(dry_run=True, legacy_codes_to_ignore=[]):
     import_user = get_import_user()
     for _, row in df.iterrows():
         if row["CODE"] in legacy_codes_to_ignore:
-            logger.info(
-                f"""Skipping project with legacy code '{row["CODE"]}' as it
+            logger.info(f"""Skipping project with legacy code '{row["CODE"]}' as it
                   is in the ignore list extracted from C+P sheets
-                  """
-            )
+                  """)
             continue
 
         if not row["FUND_ALLOCATED"] and not row["SUPPORT_COST_13"]:
@@ -704,7 +695,7 @@ def process_transfer_fields_sheet(
                 )
             if row["DATE"] and isinstance(row["DATE"], datetime):
                 unaware_time = get_date(row["DATE"])
-                project.date_created = pytz.utc.localize(unaware_time)
+                project.date_created = unaware_time.replace(tzinfo=timezone.utc)
             try:
                 project.total_fund += row["FUND_TRANSFERRED"] or 0
             except TypeError:
@@ -756,11 +747,9 @@ def process_interest_sheet(dry_run=True, legacy_codes_to_ignore=[]):
     already_updated_project_ids = []
     for _, row in df.iterrows():
         if row["CODE"] in legacy_codes_to_ignore:
-            logger.info(
-                f"""Skipping project with legacy code '{row["CODE"]}' as it
+            logger.info(f"""Skipping project with legacy code '{row["CODE"]}' as it
                   is in the ignore list extracted from C+P sheets
-                  """
-            )
+                  """)
             continue
         project = Project.objects.filter(legacy_code=row["CODE"]).first()
         if not project:
@@ -787,11 +776,9 @@ def process_hfc_plus(dry_run=True, legacy_codes_to_ignore=[]):
     df = pd.read_excel(file_path, sheet_name="HFC_PLUS", header=2).fillna("")
     for _, row in df.iterrows():
         if row["CODE"] in legacy_codes_to_ignore:
-            logger.info(
-                f"""Skipping project with legacy code '{row["CODE"]}' as it
+            logger.info(f"""Skipping project with legacy code '{row["CODE"]}' as it
                   is in the ignore list extracted from C+P sheets
-                  """
-            )
+                  """)
             continue
         project = Project.objects.filter(legacy_code=row["CODE"]).first()
         if not project:

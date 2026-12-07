@@ -13,7 +13,6 @@ from core.api.tests.factories import (
 from core.models.project import Project
 from core.models.project_pcr_exclusion import ProjectPCRRequiredExclusionRule
 
-
 pytestmark = pytest.mark.django_db
 
 

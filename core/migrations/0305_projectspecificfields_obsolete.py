@@ -2,7 +2,6 @@ import core.models.project_metadata
 from django.db import migrations, models
 from django.db.models import Count, Exists, OuterRef
 
-
 GENERIC_SUBSTANCE_FIELD_NAMES = [
     "ods_display_name",
     "ods_replacement_text",

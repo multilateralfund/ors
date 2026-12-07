@@ -14,7 +14,6 @@ from core.import_data.utils import (
 )
 from core.models.project import Project, SubmissionAmount
 
-
 logger = logging.getLogger(__name__)
 
 

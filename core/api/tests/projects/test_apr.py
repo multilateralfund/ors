@@ -3,7 +3,6 @@ import pytest
 from core.api.tests.factories import ProjectOdsOdpFactory
 from core.models import ProjectOdsOdp
 
-
 pytestmark = pytest.mark.django_db
 
 

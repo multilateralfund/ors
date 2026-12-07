@@ -27,7 +27,6 @@ from core.models import BPActivity
 from core.models.project import Project, ProjectFile
 from core.models.project_pcr_exclusion import ProjectPCRRequiredExclusionRule
 
-
 pytestmark = pytest.mark.django_db
 # pylint: disable=C0302,C0415,C8008,W0221,R0912,R0913,R0913,R0914,R0915,W0613,
 

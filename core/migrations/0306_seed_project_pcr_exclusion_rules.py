@@ -1,6 +1,5 @@
 from django.db import migrations
 
-
 RULE_NAMES = [
     "Types not PCR required",
     "Enabling activities not PCR required",

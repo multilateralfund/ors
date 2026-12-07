@@ -29,7 +29,6 @@ from core.models.project_metadata import (
     ProjectSubSector,
 )
 
-
 pytestmark = pytest.mark.django_db
 # pylint: disable=C8008,W0221
 

@@ -16,7 +16,6 @@ from openpyxl.styles import PatternFill
 from openpyxl.styles import Side
 from openpyxl.utils import get_column_letter
 
-
 # pylint: disable=R0913
 
 

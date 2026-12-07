@@ -51,7 +51,6 @@ ALLOWED_HOSTS = [
 
 # CORS allowed origins
 CORS_ALLOWED_ORIGINS = [_host.rsplit(",", 1)[0] for _host in FRONTEND_HOST]
-CORS_ORIGIN_WHITELIST = [_host.rsplit(",", 1)[0] for _host in FRONTEND_HOST]
 CORS_ALLOW_CREDENTIALS = True
 CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 
@@ -87,7 +86,6 @@ INSTALLED_APPS = [
     "django_auth_adfs",
     "drf_spectacular",
     "constance",
-    "constance.backends.database",
     "explorer",
     "mptt",
     "django_celery_beat",
@@ -172,6 +170,8 @@ DATABASES = {
 # Django explorer settings
 EXPLORER_CONNECTIONS = {"Default": "readonly"}
 EXPLORER_DEFAULT_CONNECTION = "readonly"
+# Explorer >= 4.1 sends anonymous usage stats to its developers by default
+EXPLORER_ENABLE_ANONYMOUS_STATS = False
 
 
 # Password validation
@@ -463,6 +463,10 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # DRF 3.18 returns `many=True` validation errors as {index: errors} dicts;
+    # keep the list format the frontend (and CPReport customize_errors) expect.
+    # Deprecated, removed in DRF 3.20.
+    "LIST_SERIALIZER_ERRORS_AS_DICT": False,
 }
 
 ADFS_ENABLED = env.bool("ADFS_ENABLED", default=False)

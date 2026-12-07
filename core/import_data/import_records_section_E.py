@@ -12,7 +12,6 @@ from core.import_data.utils import (
 )
 from core.models import CPEmission
 
-
 REQUIRED_COLUMNS = [
     "Country",
     "Year",

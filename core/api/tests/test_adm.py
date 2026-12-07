@@ -8,7 +8,6 @@ from core.api.tests.factories import (
 import pytest
 from django.urls import reverse
 
-
 pytestmark = pytest.mark.django_db
 # pylint: disable=C8008
 

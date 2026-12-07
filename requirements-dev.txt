@@ -1,6 +1,6 @@
 -r requirements.txt
 
-black[d]
+black[d]==26.12.0  # pinned: the self-hosted CI runner keeps an old unpinned black
 coverage
 django-debug-toolbar
 flake8-django
@@ -9,9 +9,9 @@ ipython
 ipython-autotime
 mypy-extensions
 pdfminer.six
-pylint-django==2.6.1
-pylint-secure-coding-standard==1.5.1
+pylint-django==2.8.0
+pylint-secure-coding-standard==1.6.2
 pytest
 pytest-cov
-pytest-django<4.13  # 4.13 dropped Django 4.2, but doesn't say so in its metadata
+pytest-django
 pytest-subtests

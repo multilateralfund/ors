@@ -1081,8 +1081,8 @@ class OLD_PCRLearnedLessons(models.Model):
 
 class OLD_PCRSector(models.Model):
     class PCRSectorType(models.TextChoices):
-        INVESTMENT = 1, "Investment"
-        NONINVESTMENT = 2, "Non-investment"
+        INVESTMENT = "1", "Investment"
+        NONINVESTMENT = "2", "Non-investment"
 
     name = models.CharField(max_length=255, blank=True, null=True)
     sector_type = models.CharField(

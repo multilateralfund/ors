@@ -6,7 +6,6 @@ from django.db import transaction
 from core.import_data.utils import IMPORT_RESOURCES_DIR
 from core.models.time_frame import TimeFrame
 
-
 logger = logging.getLogger(__name__)
 
 

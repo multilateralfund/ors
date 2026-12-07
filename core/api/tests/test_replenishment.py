@@ -9,7 +9,7 @@ import openpyxl
 import pytest
 from constance import config
 from django.urls import reverse
-from django.utils.datetime_safe import datetime
+from datetime import datetime
 from rest_framework.test import APIClient
 
 from core.api.tests.base import BaseTest
@@ -41,7 +41,6 @@ from core.models import (
     Invoice,
     Payment,
 )
-
 
 pytestmark = pytest.mark.django_db
 # pylint: disable=C0302

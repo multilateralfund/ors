@@ -9,7 +9,6 @@ from core.import_data.utils import PCR_DIR_LIST
 from core.models.project import MetaProject
 from core.models.project_completion_report import OLD_PCR
 
-
 logger = logging.getLogger(__name__)
 
 
