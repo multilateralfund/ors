@@ -1,6 +1,6 @@
 -r requirements.txt
 
-black[d]
+black[d]==26.12.0  # pinned: the self-hosted CI runner keeps an old unpinned black
 coverage
 django-debug-toolbar
 flake8-django
