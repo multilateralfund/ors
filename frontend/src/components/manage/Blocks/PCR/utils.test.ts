@@ -7,7 +7,7 @@ describe('buildPCRProjectPayload', () => {
     const payload = buildPCRProjectPayload({
       project_id: 101,
       funds_disbursed: '9876.54',
-      planned_date_of_completion: '2026-08-31',
+      actual_date_of_completion: '2026-10-15',
       alternative_technologies: [
         {
           substance_from: 10,
@@ -33,7 +33,7 @@ describe('buildPCRProjectPayload', () => {
     expect(payload).toEqual({
       project_id: 101,
       funds_disbursed: '9876.54',
-      planned_date_of_completion: '2026-08-31',
+      actual_date_of_completion: '2026-10-15',
       alternative_technologies: [
         {
           substance_from: 10,

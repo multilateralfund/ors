@@ -106,11 +106,11 @@ const createEquipment = (): PCREquipmentType => ({
 })
 
 export const createSummaryData = (
-  projectId: number,
+  project: Pick<ProjectType, 'id' | 'actual_date_of_completion'>,
 ): PCRSummaryOfKeyDataType => ({
-  project_id: projectId,
+  project_id: project.id,
   funds_disbursed: '',
-  planned_date_of_completion: '',
+  actual_date_of_completion: project.actual_date_of_completion ?? '',
   alternative_technologies: [],
   enterprises: [],
   equipments: [],
@@ -263,7 +263,12 @@ const DisposalTypeSelect = ({
   </div>
 )
 
-export const getSummaryTableColumnDefs = () => [
+export const getSummaryTableColumnDefs = (
+  pcrProjects: {
+    project_id: number
+    actual_date_of_completion?: string | null
+  }[],
+) => [
   {
     headerName: 'Type',
     minWidth: 140,
@@ -297,8 +302,17 @@ export const getSummaryTableColumnDefs = () => [
   {
     headerName: 'Actual date of completion',
     minWidth: 145,
-    valueGetter: (params: ValueGetterParams<ProjectType>) =>
-      formatProjectValue(formatDate(params.data?.actual_date_of_completion)),
+    valueGetter: (params: ValueGetterParams<ProjectType>) => {
+      const pcrProject = find(pcrProjects, { project_id: params.data?.id })
+
+      return formatProjectValue(
+        formatDate(
+          pcrProject
+            ? pcrProject.actual_date_of_completion
+            : params.data?.actual_date_of_completion,
+        ),
+      )
+    },
   },
   {
     headerName: 'Funds approved',
@@ -359,7 +373,10 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
     loaded: metaprojectLoaded,
     loading,
   } = pcrMetaproject
-  const projects = metaproject?.projects ?? []
+  const projects = useMemo(
+    () => metaproject?.projects ?? [],
+    [metaproject?.projects],
+  )
 
   const summaryOfKeyDataErrors = errors.summary_of_key_data
   const projectsErrors = summaryOfKeyDataErrors[summaryOfKeyDataField]
@@ -431,8 +448,11 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
     (projectId: number) =>
       PCRData.summary_of_key_data.find(
         (entry) => entry.project_id === projectId,
-      ) ?? createSummaryData(projectId),
-    [PCRData.summary_of_key_data],
+      ) ??
+      createSummaryData(
+        projects.find(({ id }) => id === projectId) ?? { id: projectId },
+      ),
+    [PCRData.summary_of_key_data, projects],
   )
   const summaryData = draftSummaryData
 
@@ -579,9 +599,9 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
           )
         },
       },
-      ...getSummaryTableColumnDefs(),
+      ...getSummaryTableColumnDefs(PCRData.summary_of_key_data),
     ],
-    [openDialog, summaryOfKeyDataErrors],
+    [openDialog, summaryOfKeyDataErrors, PCRData.summary_of_key_data],
   )
 
   const TabLabel = ({ field, label }: { field: string; label: string }) => {
@@ -818,42 +838,41 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
                         label="Date approved"
                         value={editingProject.date_approved as string}
                       />
+                      <ComputedDateField
+                        label="Planned date of completion"
+                        value={
+                          editingProject.planned_date_of_completion as string
+                        }
+                      />
                       <div>
                         <Label
-                          htmlFor={`planned-date-of-completion-${editingProject.id}`}
+                          htmlFor={`actual-date-of-completion-${editingProject.id}`}
                         >
-                          Planned date of completion
+                          Actual date of completion
                         </Label>
                         <div className="flex items-center">
                           <div className="w-40">
                             <DateInput
-                              id={`planned-date-of-completion-${editingProject.id}`}
+                              id={`actual-date-of-completion-${editingProject.id}`}
                               className="!m-0 w-40 grow-0"
-                              value={summaryData.planned_date_of_completion}
+                              value={summaryData.actual_date_of_completion}
                               formatValue={(value) =>
                                 dayjs(value).format('DD/MM/YYYY')
                               }
                               onChange={(event) =>
                                 updateSummaryData((projectData) => ({
                                   ...projectData,
-                                  planned_date_of_completion:
-                                    event.target.value,
+                                  actual_date_of_completion: event.target.value,
                                 }))
                               }
                             />
                           </div>
                           <FieldErrorIndicator
                             errors={groupedErrors.general}
-                            field="planned_date_of_completion"
+                            field="actual_date_of_completion"
                           />
                         </div>
                       </div>
-                      <ComputedDateField
-                        label="Actual date of completion"
-                        value={
-                          editingProject.actual_date_of_completion as string
-                        }
-                      />
                       <ComputedField
                         label="Planned duration (months)"
                         value={computedFields.planned_duration}

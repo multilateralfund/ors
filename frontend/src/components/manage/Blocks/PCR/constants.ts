@@ -74,7 +74,7 @@ export const pcrFieldsMapping: { [key: string]: string } = {
   comment: 'Comment',
   completed_by: 'Completion report done by',
   funds_disbursed: 'Funds disbursed',
-  planned_date_of_completion: 'Planned date of completion',
+  actual_date_of_completion: 'Actual date of completion',
   substance_from: 'Substance converted from',
   substance_to: 'Substance converted to',
   address: 'Address of enterprise',

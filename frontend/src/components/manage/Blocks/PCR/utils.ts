@@ -74,7 +74,7 @@ import {
 export type PCRSummaryProjectPayload = {
   project_id: number
   funds_disbursed: string | null
-  planned_date_of_completion: string | null
+  actual_date_of_completion: string | null
   alternative_technologies: PCRAlternativeTechnologyType[]
   enterprises: PCREnterpriseType[]
   equipments: (Omit<PCREquipmentType, 'disposal_date'> & {
@@ -129,8 +129,7 @@ export const buildPCRProjectPayload = (
 ): PCRSummaryProjectPayload => ({
   project_id: entry.project_id,
   funds_disbursed: cleanNumber(entry.funds_disbursed) ?? null,
-  planned_date_of_completion:
-    cleanDate(entry.planned_date_of_completion) ?? null,
+  actual_date_of_completion: cleanDate(entry.actual_date_of_completion) ?? null,
   alternative_technologies: cleanAlternativeTechnologies(
     entry.alternative_technologies,
   ),
@@ -143,7 +142,7 @@ export const hasPCRProjectData = (entry: PCRSummaryOfKeyDataType) => {
 
   return (
     payload.funds_disbursed !== null ||
-    payload.planned_date_of_completion !== null ||
+    payload.actual_date_of_completion !== null ||
     payload.alternative_technologies.length > 0 ||
     payload.enterprises.length > 0 ||
     payload.equipments.length > 0
@@ -486,8 +485,8 @@ export const getSummaryOfKeyDataErrors = (
 ) => {
   let updatedErrors = setRequiredError(
     setRequiredError(prevErrors, 'funds_disbursed', project.funds_disbursed),
-    'planned_date_of_completion',
-    project.planned_date_of_completion,
+    'actual_date_of_completion',
+    project.actual_date_of_completion,
   )
 
   updatedErrors = isNotApproved
@@ -534,7 +533,7 @@ export const groupSummaryOfKeyDataErrors = (
   const groupedErrors = {
     general: pick(projectErrors, [
       'funds_disbursed',
-      'planned_date_of_completion',
+      'actual_date_of_completion',
     ]),
     alternative_technologies: pick(projectErrors, 'alternative_technologies'),
     enterprises: pick(projectErrors, 'enterprises'),
@@ -750,9 +749,9 @@ export const getComputedFields = (
   }
 
   const dateApproved = crtProject.date_approved ?? null
-  const actualCompletionDate = crtProject.actual_date_of_completion ?? null
-  const plannedCompletionDate =
-    draftSummaryData?.planned_date_of_completion ?? null
+  const plannedCompletionDate = crtProject.planned_date_of_completion || null
+  const actualCompletionDate =
+    draftSummaryData?.actual_date_of_completion || null
 
   const plannedDuration =
     getProjectDuration({

@@ -129,8 +129,7 @@ const PCREditWrapper = () => {
         const projectData = {
           project_id: pcrProject.project_id,
           funds_disbursed: pcrProject.funds_disbursed ?? '',
-          planned_date_of_completion:
-            pcrProject.planned_date_of_completion ?? '',
+          actual_date_of_completion: pcrProject.actual_date_of_completion ?? '',
           alternative_technologies: pcrProject.alternative_technologies ?? [],
           enterprises: pcrProject.enterprises ?? [],
           equipments: pcrProject.equipments ?? [],

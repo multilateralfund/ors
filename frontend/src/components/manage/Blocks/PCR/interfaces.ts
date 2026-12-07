@@ -113,7 +113,7 @@ export interface PCREquipmentType {
 export interface PCRSummaryOfKeyDataType {
   project_id: number
   funds_disbursed: string
-  planned_date_of_completion: string
+  actual_date_of_completion: string
   alternative_technologies: PCRAlternativeTechnologyType[]
   enterprises: PCREnterpriseType[]
   equipments: PCREquipmentType[]
@@ -123,7 +123,7 @@ export interface PCRSummaryOfKeyDataType {
 export type PCRProjectResponse = {
   project_id: number
   funds_disbursed?: string | null
-  planned_date_of_completion?: string | null
+  actual_date_of_completion?: string | null
   alternative_technologies?: PCRAlternativeTechnologyType[]
   enterprises?: PCREnterpriseType[]
   equipments?: PCREquipmentType[]

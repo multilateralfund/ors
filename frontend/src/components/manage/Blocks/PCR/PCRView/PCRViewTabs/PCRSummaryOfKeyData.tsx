@@ -52,7 +52,7 @@ import {
 const createSummaryData = (projectId: number): PCRSummaryOfKeyDataType => ({
   project_id: projectId,
   funds_disbursed: '',
-  planned_date_of_completion: '',
+  actual_date_of_completion: '',
   alternative_technologies: [],
   enterprises: [],
   equipments: [],
@@ -125,9 +125,9 @@ const PCRSummaryOfKeyData = () => {
           </div>
         ),
       },
-      ...getSummaryTableColumnDefs(),
+      ...getSummaryTableColumnDefs(pcr.pcr_projects),
     ],
-    [openDialog],
+    [openDialog, pcr.pcr_projects],
   )
 
   const computedFields = useMemo(
@@ -251,11 +251,11 @@ const PCRSummaryOfKeyData = () => {
                     )}
                     {dateDetailItem(
                       'Planned date of completion',
-                      (summaryData.planned_date_of_completion as string) ?? '',
+                      (crtProject.planned_date_of_completion as string) ?? '',
                     )}
                     {dateDetailItem(
                       'Actual date of completion',
-                      (crtProject.actual_date_of_completion as string) ?? '',
+                      (summaryData.actual_date_of_completion as string) ?? '',
                     )}
                     {numberDetailItem(
                       'Planned duration (months)',

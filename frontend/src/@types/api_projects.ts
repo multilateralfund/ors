@@ -25,6 +25,7 @@ export type ProjectHistoryItem = {
 }
 
 export type ProjectType = {
+  planned_date_of_completion?: string | null
   actual_date_of_completion?: string | null
   ad_hoc_pcr: boolean
   agency: string
