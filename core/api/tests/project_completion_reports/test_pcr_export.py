@@ -133,7 +133,7 @@ def _setup_export(country_ro, lead_agency, cooperating_agency, project_approved_
             pcr=pcr,
             project=project,
             funds_disbursed=Decimal("250.00"),
-            planned_date_of_completion=date(2021, 1, 15),
+            actual_date_of_completion=date(2021, 1, 15),
         )
     fill_pcr_required_data(pcr)
 
@@ -557,7 +557,13 @@ def test_completed_by_date_and_not_applicable_rows(
     overview_fields = builder.build_overview()[-1].items
     assert ("Date", date(2026, 1, 1)) in overview_fields
 
-    _, technologies, enterprises, equipments = builder.build_summary_of_key_data()
+    key_data, technologies, enterprises, equipments = (
+        builder.build_summary_of_key_data()
+    )
+    # planned from the project, actual from the PCR (filled with 2026-01-01)
+    assert [row[5:7] for row in key_data.rows] == [
+        [project.date_completion, date(2026, 1, 1)] for project in projects
+    ]
     code_na, code = projects[0].code, projects[1].code
     assert technologies.rows[0] == [code_na, "N/A", "N/A"]
     assert technologies.rows[1][0] == code

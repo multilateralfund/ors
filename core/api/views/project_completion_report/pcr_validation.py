@@ -24,7 +24,7 @@ OVERVIEW_REQUIRED_FIELDS = [
     "completed_by_date",
 ]
 
-PCR_PROJECT_REQUIRED_FIELDS = ["funds_disbursed", "planned_date_of_completion"]
+PCR_PROJECT_REQUIRED_FIELDS = ["funds_disbursed", "actual_date_of_completion"]
 
 PCR_PROJECT_ROWS_REQUIRED_FIELDS = {
     "alternative_technologies": ["substance_from_id", "substance_to_id"],

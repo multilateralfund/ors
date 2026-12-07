@@ -65,7 +65,7 @@ def fill_pcr_required_data(pcr):
     for pcr_project in pcr.pcr_projects.select_related("project"):
         agency_ids.add(pcr_project.project.agency_id)
         pcr_project.funds_disbursed = pcr_project.funds_disbursed or Decimal("100.00")
-        pcr_project.planned_date_of_completion = date(2026, 1, 1)
+        pcr_project.actual_date_of_completion = date(2026, 1, 1)
         pcr_project.save()
         PCRProjectAlternativeTechnology.objects.create(
             pcr_project=pcr_project, substance_from=substance, substance_to=substance

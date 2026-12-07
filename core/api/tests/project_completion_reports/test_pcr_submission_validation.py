@@ -89,7 +89,7 @@ def test_empty_pcr_errors(empty_pcr, lead_agency):
         "pcr_projects": {
             project_id: {
                 "funds_disbursed": REQUIRED,
-                "planned_date_of_completion": REQUIRED,
+                "actual_date_of_completion": REQUIRED,
                 "alternative_technologies": REQUIRED,
                 "enterprises": REQUIRED,
                 "equipments": REQUIRED,

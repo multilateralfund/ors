@@ -15,7 +15,10 @@ from core.api.pcr_impact_indicators import (
     build_impact_indicators,
     represent_impact_indicators,
 )
-from core.api.pcr_phase_out import get_pcr_phase_out
+from core.api.pcr_phase_out import (
+    get_apr_actual_completion_dates,
+    get_pcr_phase_out,
+)
 from core.api.utils import log_pcr_history
 from core.api.export.projects_inventory_report import project_actual_fund
 from core.api.export.projects_inventory_report import project_apr_co2_actual
@@ -270,6 +273,10 @@ class PCRProjectSerializer(serializers.ModelSerializer):
     )
     enterprises = PCRProjectEnterpriseSerializer(many=True, required=False)
     equipments = PCRProjectEquipmentSerializer(many=True, required=False)
+    # Derived from the project master data, it can't be changed in the PCR
+    planned_date_of_completion = serializers.DateField(
+        source="project.date_completion", read_only=True
+    )
     # The PCR can't be submitted while some of its projects are not approved
     project_submission_status = serializers.CharField(
         source="project.submission_status.name", read_only=True
@@ -285,6 +292,7 @@ class PCRProjectSerializer(serializers.ModelSerializer):
             "funds_disbursed",
             "funds_returned",
             "planned_date_of_completion",
+            "actual_date_of_completion",
             "alternative_technologies",
             "alternative_technologies_not_applicable",
             "enterprises",
@@ -876,9 +884,17 @@ class PCRCreateSerializer(serializers.ModelSerializer):
         )
         pcr.decisions.set(decisions_data)
 
-        for project in pcr.meta_project.projects.for_pcr().order_by("id"):
+        projects = list(pcr.meta_project.projects.for_pcr().order_by("id"))
+        apr_completion_dates = get_apr_actual_completion_dates(
+            [project.id for project in projects]
+        )
+        for project in projects:
             pcr_project_data = pcr_projects_by_project_id.get(project.id, {}).copy()
             pcr_project_data.pop("project", None)
+            # prefilled from the APR, unless sent by the user
+            pcr_project_data.setdefault(
+                "actual_date_of_completion", apr_completion_dates.get(project.id)
+            )
             nested_data_pcr_project = pop_nested_data(
                 pcr_project_data, PCR_PROJECT_NESTED_MODELS
             )
@@ -1288,7 +1304,12 @@ class PCRProjectListSerializer(serializers.ModelSerializer):
 
 
 class ProjectListForPCRSerializer(serializers.ModelSerializer):
+    # From the latest endorsed APR, the PCR projects have their own (prefilled
+    # from it, but it can be changed)
     actual_date_of_completion = serializers.SerializerMethodField()
+    planned_date_of_completion = serializers.DateField(
+        source="date_completion", read_only=True
+    )
     agency = serializers.SlugRelatedField("name", read_only=True)
     agency_id = serializers.IntegerField(read_only=True, source="agency.id")
 
@@ -1334,6 +1355,7 @@ class ProjectListForPCRSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "actual_date_of_completion",
+            "planned_date_of_completion",
             "ad_hoc_pcr",
             "agency",
             "agency_id",

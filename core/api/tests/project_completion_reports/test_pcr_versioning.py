@@ -64,7 +64,7 @@ def pcr_project(original_pcr, project):
         pcr=original_pcr,
         project=project,
         funds_disbursed=Decimal("100.00"),
-        planned_date_of_completion=timezone.now().date(),
+        actual_date_of_completion=timezone.now().date(),
     )
 
 
@@ -230,8 +230,8 @@ def test_increase_version(
     assert new_pcr_project.project == pcr_project.project
     assert new_pcr_project.funds_disbursed == pcr_project.funds_disbursed
     assert (
-        new_pcr_project.planned_date_of_completion
-        == pcr_project.planned_date_of_completion
+        new_pcr_project.actual_date_of_completion
+        == pcr_project.actual_date_of_completion
     )
 
     # Check that the duplicated PCRProjectAlternativeTechnology has the correct fields

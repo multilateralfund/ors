@@ -393,7 +393,22 @@ class PCRProject(models.Model):
         blank=True,
         help_text="Funds disbursed entered in the PCR summary of key data.",
     )
-    planned_date_of_completion = models.DateField(null=True, blank=True)
+    planned_date_of_completion = models.DateField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Not used anymore, the planned date of completion is the project's "
+            "date of completion. Kept for the dates entered before."
+        ),
+    )
+    actual_date_of_completion = models.DateField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Prefilled from the latest endorsed APR of the project when the PCR "
+            "is created, can be changed in the PCR"
+        ),
+    )
     alternative_technologies_not_applicable = models.BooleanField(
         default=False,
         help_text="Alternative technologies marked as N/A, no rows are required",

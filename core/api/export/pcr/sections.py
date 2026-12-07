@@ -505,10 +505,12 @@ class PCRDocumentBuilder:
         equipments = []
         for project in self.projects:
             pcr_project = self.pcr_projects.get(project.id)
-            planned_completion = (
-                pcr_project.planned_date_of_completion if pcr_project else None
+            planned_completion = project.date_completion
+            actual_completion = (
+                pcr_project.actual_date_of_completion
+                if pcr_project
+                else _project_actual_completion(project)
             )
-            actual_completion = _project_actual_completion(project)
             planned_duration = months_between(project.date_approved, planned_completion)
             actual_duration = months_between(project.date_approved, actual_completion)
             delay = (
