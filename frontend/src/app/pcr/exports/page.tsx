@@ -10,8 +10,10 @@ import { Redirect, useParams } from 'wouter'
 export default function PCRExportPage() {
   usePageTitle('PCR export')
 
-  const { export_id } = useParams<Record<string, string>>()
+  const { export_id, project_id, pcr_id } = useParams<Record<string, string>>()
   const { canViewPCR } = useContext(PermissionsContext)
+
+  const pcrUrl = pcr_id ? `/pcr/${project_id}/${pcr_id}` : undefined
 
   if (!canViewPCR) {
     return <Redirect to="/projects-listing/listing" />
@@ -19,7 +21,7 @@ export default function PCRExportPage() {
 
   return (
     <PageWrapper>
-      <PCRExportStatus exportId={export_id} />
+      <PCRExportStatus exportId={export_id} pcrUrl={pcrUrl} />
     </PageWrapper>
   )
 }

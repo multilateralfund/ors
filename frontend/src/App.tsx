@@ -490,6 +490,9 @@ export default function App() {
         <Route path="/pcr/exports/:export_id">
           <PCRExportPage />
         </Route>
+        <Route path="/pcr/exports/:export_id/:project_id/:pcr_id">
+          <PCRExportPage />
+        </Route>
         <Route path="/pcr/:project_id/:pcr_id">
           <ProjectsDataProvider>
             <PCRDataProvider key="view">

@@ -10,19 +10,17 @@ import {
   SubmitButton,
 } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import PermissionsContext from '@ors/contexts/PermissionsContext'
-import LastTrancheIndicatorsModal from '../PCRCreate/LastTrancheIndicatorsModal'
 import PCRBulkExtractionModal from './PCRBulkExtractionModal'
 import PCRFiltersSelectedOpts from './PCRFiltersSelectedOpts'
 import PCRSubmissionLog from './PCRSubmissionLog'
 import PCRStatusLegend from './PCRStatusLegend'
 import PCRFilters from './PCRFilters'
 import PCRTable from './PCRTable'
-import { getPcrHiddenFilters, getLastTrancheError } from '../utils'
+import { getPcrHiddenFilters } from '../utils'
 import {
   PCRListingViewType,
   PCRFiltersViewType,
   PCRLogViewType,
-  PCRLastTrancheErrorType,
 } from '../interfaces'
 import {
   initialFilters,
@@ -37,14 +35,7 @@ import { loadLocalStorage, updateLocalStorage } from '@ors/storage'
 import { formatApiUrl, removeEmptyValues } from '@ors/helpers'
 
 import { filter, includes, map, mapValues, omit, upperFirst } from 'lodash'
-import { useLocation } from 'wouter'
-import {
-  ToggleButtonGroup,
-  ToggleButton,
-  CircularProgress,
-  Tabs,
-  Tab,
-} from '@mui/material'
+import { ToggleButtonGroup, ToggleButton, Tabs, Tab } from '@mui/material'
 
 const listingViews: PCRListingViewType[] = ['projects', 'drafts', 'completed']
 const logViews: { id: PCRLogViewType; label: string }[] = [
@@ -149,7 +140,6 @@ const getInitialState = () => {
 
 const PCRListingWrapper = () => {
   const form = useRef<any>()
-  const [_, setLocation] = useLocation()
 
   const { canEditPCR } = useContext(PermissionsContext)
 
@@ -161,9 +151,6 @@ const PCRListingWrapper = () => {
   const [pcrId, setPcrId] = useState<number | null>(null)
   const [pcrEditable, setPcrEditable] = useState(false)
   const [isBulkExtractionOpen, setIsBulkExtractionOpen] = useState(false)
-  const [isCheckingPcr, setIsCheckingPcr] = useState(false)
-  const [lastTrancheError, setLastTrancheError] =
-    useState<PCRLastTrancheErrorType | null>(null)
   const [filters, setFilters] = useState(initialState.filters)
   const [pcrStatuses, setPcrStatuses] = useState(initialState.pcrStatuses)
 
@@ -247,32 +234,6 @@ const PCRListingWrapper = () => {
     fieldToOptionsMapping,
     handleFilterChange,
     handleParamsChange,
-  }
-
-  const raisePCR = async () => {
-    setIsCheckingPcr(true)
-
-    try {
-      const response = await fetch(
-        formatApiUrl(
-          `api/project-completion-reports/create/?meta_project_id=${projectId}`,
-        ),
-        { credentials: 'include' },
-      )
-
-      const data = await response.json().catch(() => null)
-      const error = response.ok ? null : getLastTrancheError(data)
-
-      if (error) {
-        setLastTrancheError(error)
-        return
-      }
-    } catch {
-    } finally {
-      setIsCheckingPcr(false)
-    }
-
-    setLocation(`/pcr/${projectId}/create`)
   }
 
   const handleChangeViewSelector = (value: PCRListingViewType) => {
@@ -388,11 +349,8 @@ const PCRListingWrapper = () => {
                 {view === 'projects' ? (
                   <CustomLink
                     className="h-10 min-w-[6.25rem] text-nowrap px-4 py-2 text-lg uppercase"
-                    href={null}
-                    onClick={raisePCR}
-                    disabled={
-                      !canEditPCR || !projectId || !!pcrId || isCheckingPcr
-                    }
+                    href={`/pcr/${projectId}/create`}
+                    disabled={!canEditPCR || !projectId || !!pcrId}
                     variant="contained"
                     color="secondary"
                     button
@@ -407,24 +365,11 @@ const PCRListingWrapper = () => {
                     className="!mb-0"
                   />
                 )}
-                {isCheckingPcr && (
-                  <CircularProgress
-                    color="inherit"
-                    size="30px"
-                    className="ml-1.5"
-                  />
-                )}
               </>
             )}
           </div>
         </div>
       </HeaderTitle>
-      {lastTrancheError && (
-        <LastTrancheIndicatorsModal
-          lastTrancheError={lastTrancheError}
-          onClose={() => setLastTrancheError(null)}
-        />
-      )}
       {isBulkExtractionOpen && (
         <PCRBulkExtractionModal
           open={isBulkExtractionOpen}

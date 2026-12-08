@@ -34,7 +34,6 @@ import {
   PCRSdgsData,
   PCRSupportingEvidencesData,
   FormattedSupportingEvidencesData,
-  PCRLastTrancheErrorType,
   PCRHistoryItem,
   OptionsType,
 } from './interfaces'
@@ -632,6 +631,7 @@ export const getFormData = (
       overview.rating === getOtherOptionId(ratingOptions)
         ? overview.rating_explanation_other
         : null,
+    completed_by_date: overview.completed_by_date || null,
   }
 
   const filteredSummaryOfKeyData = map(
@@ -938,11 +938,6 @@ export const getSubstanceClassName = (substance: string) => {
     'border-current': !!substance && !isHCFC && !isHFC,
   })
 }
-
-export const getLastTrancheError = (
-  data: any,
-): PCRLastTrancheErrorType | null =>
-  Array.isArray(data?.last_tranche_projects) ? data : null
 
 export const getHistoryUserName = ({ user }: PCRHistoryItem) =>
   [user?.first_name, user?.last_name].filter(Boolean).join(' ') ||

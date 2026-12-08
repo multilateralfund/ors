@@ -157,6 +157,10 @@ const PCROverview = () => {
         )}
       >
         {detailItem(pcrFieldsMapping.completed_by, pcr.completed_by)}
+        {dateDetailItem(
+          pcrFieldsMapping.completed_by_date,
+          pcr.completed_by_date ?? '',
+        )}
         {pcr.status === 'Endorsed' &&
           dateDetailItem('Endorsement date', pcr.approval_date ?? '')}
       </div>

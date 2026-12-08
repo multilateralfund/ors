@@ -73,6 +73,7 @@ export const pcrFieldsMapping: { [key: string]: string } = {
   entity: 'Entity user inputting the comment on behalf',
   comment: 'Comment',
   completed_by: 'Completion report done by',
+  completed_by_date: 'Date',
   funds_disbursed: 'Funds disbursed',
   actual_date_of_completion: 'Actual date of completion',
   substance_from: 'Substance converted from',
@@ -200,6 +201,7 @@ export const initialOverviewData = {
   rating_explanation: '',
   additional_comments: [],
   completed_by: '',
+  completed_by_date: '',
 }
 
 export const initialActivitiesData = {
@@ -244,6 +246,7 @@ export const overviewRequiredFields = [
   'rating_explanation_other',
   'rating_explanation',
   'completed_by',
+  'completed_by_date',
 ] as const
 
 export const summaryOfKeyDataRowFields = {

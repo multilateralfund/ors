@@ -8,7 +8,10 @@ import { api } from '@ors/helpers'
 
 const setLocation = vi.fn()
 
-vi.mock('wouter', () => ({ useLocation: () => ['/pcr', setLocation] }))
+vi.mock('wouter', () => ({
+  useLocation: () => ['/pcr', setLocation],
+  useParams: () => ({}),
+}))
 vi.mock('notistack', () => ({ enqueueSnackbar: vi.fn() }))
 vi.mock('@ors/helpers', () => ({ api: vi.fn() }))
 vi.mock('@ors/components/ui/Link/Link', () => ({

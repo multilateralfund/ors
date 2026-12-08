@@ -9,7 +9,13 @@ import { IoDownloadOutline } from 'react-icons/io5'
 
 const POLLING_INTERVAL = 3000
 
-const PCRExportStatus = ({ exportId }: { exportId: string }) => {
+const PCRExportStatus = ({
+  exportId,
+  pcrUrl,
+}: {
+  exportId: string
+  pcrUrl?: string
+}) => {
   const [pcrExport, setPcrExport] = useState<PCRExportType | null>(null)
   const [requestFailed, setRequestFailed] = useState(false)
 
@@ -109,8 +115,8 @@ const PCRExportStatus = ({ exportId }: { exportId: string }) => {
         )}
 
         {!isPreparing && (
-          <CustomLink className="text-lg" href="/pcr">
-            Back to the PCRs
+          <CustomLink className="text-lg" href={pcrUrl ?? '/pcr'}>
+            {pcrUrl ? 'Back to the PCR' : 'Back to the PCRs'}
           </CustomLink>
         )}
       </div>
