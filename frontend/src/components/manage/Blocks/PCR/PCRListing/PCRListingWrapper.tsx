@@ -122,7 +122,6 @@ const getInitialState = () => {
   const view: PCRListingViewType = includes(listingViews, stored.view)
     ? stored.view
     : 'projects'
-  const activeTab = stored.activeTab === LOG_TAB ? LOG_TAB : 0
   const logView: PCRLogViewType = includes(map(logViews, 'id'), stored.logView)
     ? stored.logView
     : 'all'
@@ -134,9 +133,9 @@ const getInitialState = () => {
     ...initialFilters,
     pcr_submitted: [getPcrSubmittedOpt(view)],
   }
-  // The stored status filter belongs to the tab that was open, the other tab's
-  // statuses are kept in pcrStatuses (by view, 'log' for the log)
-  const isLogTab = activeTab === LOG_TAB
+
+  const isLogTab = stored.activeTab === LOG_TAB
+
   const submissionsFilters = keepViewPcrStatuses(
     isLogTab
       ? { ...storedFilters, pcr_status: pcrStatuses[view] ?? [] }
@@ -152,7 +151,8 @@ const getInitialState = () => {
 
   return {
     view,
-    activeTab,
+    activeTab: isLogTab ? LOG_TAB : 0,
+    isLogTab,
     logView,
     pcrStatuses,
     filters: isLogTab ? logFilters : submissionsFilters,
@@ -182,19 +182,19 @@ const PCRListingWrapper = () => {
   useEffect(() => {
     updateLocalStorage(PCR_LISTING_STORAGE_KEY, {
       view,
-      activeTab,
       logView,
+      activeTab,
       filters: omit(filters, notStoredFilters),
       pcrStatuses,
     })
-  }, [view, activeTab, logView, filters, pcrStatuses])
+  }, [view, logView, activeTab, filters, pcrStatuses])
 
   const pcrProjects = useGetPCRProjects(initialState.params)
   const { loading, setParams, params, count } = pcrProjects
 
   const submissionLog = useGetPCRSubmissionLog(
     initialState.logParams,
-    initialState.activeTab === LOG_TAB,
+    initialState.isLogTab,
   )
 
   const isLogTab = activeTab === LOG_TAB
@@ -209,9 +209,7 @@ const PCRListingWrapper = () => {
   )
 
   const pcrFilters = useGetPcrFilters(
-    initialState.activeTab === LOG_TAB
-      ? initialState.logParams
-      : initialState.params,
+    initialState.isLogTab ? initialState.logParams : initialState.params,
   )
   const { data: filterOptions, setParams: setParamsFilters } = pcrFilters
 
@@ -291,7 +289,6 @@ const PCRListingWrapper = () => {
   }
 
   const handleChangeTab = (tab: number) => {
-    // Each tab keeps its own status filter
     const updatedPcrStatuses = {
       ...pcrStatuses,
       [isLogTab ? 'log' : view]: filters.pcr_status ?? [],

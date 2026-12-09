@@ -12,26 +12,26 @@ import {
   ProjectSummary,
   EntryIndex,
   NoDataReported,
-  booleanDetailItem,
   detailItem,
   dateDetailItem,
   numberDetailItem,
+  booleanDetailItem,
 } from './ViewHelperComponents'
 import {
   cloneSummaryData,
   getSummaryTableColumnDefs,
 } from '../../PCRSubmission/PCRSummaryOfKeyData'
-import {
-  disposalTypeOptions,
-  pcrFieldsMapping,
-  substanceValueClassname,
-  summaryOfKeyDataNotApplicableFields,
-} from '../../constants'
 import { PCRResponse, PCRSummaryOfKeyDataType } from '../../interfaces'
 import {
+  pcrFieldsMapping,
+  summaryOfKeyDataNotApplicableFields,
+  disposalTypeOptions,
+  substanceValueClassname,
+} from '../../constants'
+import {
   getComputedFields,
-  getValueClassName,
   getValueToDisplay,
+  getValueClassName,
 } from '../../utils'
 import { ProjectType } from '@ors/types/api_projects'
 
@@ -39,8 +39,8 @@ import { ColDef, ICellRendererParams } from 'ag-grid-community'
 import { HiArrowLongRight } from 'react-icons/hi2'
 import { TfiClose } from 'react-icons/tfi'
 import { FiEye } from 'react-icons/fi'
-import dayjs from 'dayjs'
 import cx from 'classnames'
+import dayjs from 'dayjs'
 import {
   Dialog,
   DialogTitle,
@@ -64,12 +64,12 @@ const createSummaryData = (projectId: number): PCRSummaryOfKeyDataType => ({
   project_id: projectId,
   funds_disbursed: '',
   actual_date_of_completion: '',
-  alternative_technologies: [],
   alternative_technologies_not_applicable: false,
-  enterprises: [],
+  alternative_technologies: [],
   enterprises_not_applicable: false,
-  equipments: [],
+  enterprises: [],
   equipments_not_applicable: false,
+  equipments: [],
 })
 
 const PCRSummaryOfKeyData = () => {
@@ -114,8 +114,7 @@ const PCRSummaryOfKeyData = () => {
     setCurrentTab(0)
   }, [])
 
-  // Same as the SDGs: the answer, then the rows or "not applicable"
-  const renderApplicableAnswer = (
+  const SectionApplicable = (
     field: (typeof summaryOfKeyDataNotApplicableFields)[keyof typeof summaryOfKeyDataNotApplicableFields],
   ) => {
     const isApplicable = !summaryData?.[field]
@@ -312,9 +311,7 @@ const PCRSummaryOfKeyData = () => {
 
               {currentTab === 1 && (
                 <div className="flex flex-col">
-                  {renderApplicableAnswer(
-                    'alternative_technologies_not_applicable',
-                  )}
+                  {SectionApplicable('alternative_technologies_not_applicable')}
                   {summaryData.alternative_technologies_not_applicable ? (
                     <NoDataReported text="Not applicable to this project." />
                   ) : (
@@ -374,7 +371,7 @@ const PCRSummaryOfKeyData = () => {
 
               {currentTab === 2 && (
                 <div className="flex flex-col">
-                  {renderApplicableAnswer('enterprises_not_applicable')}
+                  {SectionApplicable('enterprises_not_applicable')}
                   {summaryData.enterprises_not_applicable ? (
                     <NoDataReported text="Not applicable to this project." />
                   ) : (
@@ -426,7 +423,7 @@ const PCRSummaryOfKeyData = () => {
 
               {currentTab === 3 && (
                 <div className="flex flex-col">
-                  {renderApplicableAnswer('equipments_not_applicable')}
+                  {SectionApplicable('equipments_not_applicable')}
                   {summaryData.equipments_not_applicable ? (
                     <NoDataReported text="Not applicable to this project." />
                   ) : (

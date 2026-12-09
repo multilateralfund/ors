@@ -4,7 +4,6 @@ import SectionErrorIndicator from '@ors/components/ui/SectionTab/SectionErrorInd
 import CustomAlert from '@ors/components/theme/Alerts/CustomAlert'
 import Link from '@ors/components/ui/Link/Link'
 import { Label } from '@ors/components/manage/Blocks/BusinessPlans/BPUpload/helpers'
-
 import {
   SubmitButton,
   ErrorsList,
@@ -20,15 +19,15 @@ import {
 } from '@ors/components/manage/Blocks/Replenishment/Inputs'
 import { STYLE } from '@ors/components/manage/Blocks/Replenishment/Inputs/constants'
 import SimpleInput from '@ors/components/manage/Blocks/Section/ReportInfo/SimpleInput'
-import Field from '@ors/components/manage/Form/Field'
 import ViewTable from '@ors/components/manage/Form/ViewTable'
+import Field from '@ors/components/manage/Form/Field'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
+import { SectionApplyingSelection } from './EditHelperComponents'
 import {
   SubSectionTitle,
   ProjectSummary,
 } from '../PCRView/PCRViewTabs/ViewHelperComponents'
 import { useEditPCR } from '../PCREdit/useEditPCR'
-import { SectionApplyingSelection } from './EditHelperComponents'
 import { ApiSubstance } from '@ors/types/api_substances'
 import { ProjectType } from '@ors/types/api_projects'
 import {
@@ -48,12 +47,12 @@ import {
   keepFormMessages,
 } from '../utils'
 import {
+  pcrFieldsMapping,
   summaryOfKeyDataField,
-  defaultSummaryOfKeyDataErrors,
+  summaryOfKeyDataNotApplicableFields,
   disposalTypeOptions,
   notApprovedProjectMessage,
-  pcrFieldsMapping,
-  summaryOfKeyDataNotApplicableFields,
+  defaultSummaryOfKeyDataErrors,
 } from '../constants'
 import {
   PCRData,
@@ -114,12 +113,12 @@ export const createSummaryData = (
   project_id: project.id,
   funds_disbursed: '',
   actual_date_of_completion: project.actual_date_of_completion ?? '',
-  alternative_technologies: [],
   alternative_technologies_not_applicable: false,
-  enterprises: [],
+  alternative_technologies: [],
   enterprises_not_applicable: false,
-  equipments: [],
+  enterprises: [],
   equipments_not_applicable: false,
+  equipments: [],
 })
 
 export const cloneSummaryData = (
@@ -632,11 +631,11 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
     )
   }
 
-  // Same as the SDGs: "No" hides the rows, they're kept but not sent
-  const renderApplicableQuestion = (
+  const SectionApplicable = (
     field: (typeof summaryOfKeyDataNotApplicableFields)[keyof typeof summaryOfKeyDataNotApplicableFields],
   ) => {
     const isNotApplicable = !!summaryData?.[field]
+
     const setNotApplicable = (value: boolean) =>
       updateSummaryData((projectData) => ({ ...projectData, [field]: value }))
 
@@ -926,9 +925,7 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
                       errors={getTabErrors('alternative_technologies')}
                     />
                   )}
-                  {renderApplicableQuestion(
-                    'alternative_technologies_not_applicable',
-                  )}
+                  {SectionApplicable('alternative_technologies_not_applicable')}
                   {!summaryData.alternative_technologies_not_applicable && (
                     <>
                       <Divider className="my-5" />
@@ -1057,7 +1054,7 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
                   {getTabErrors('enterprises').length > 0 && (
                     <ErrorsList errors={getTabErrors('enterprises')} />
                   )}
-                  {renderApplicableQuestion('enterprises_not_applicable')}
+                  {SectionApplicable('enterprises_not_applicable')}
                   {!summaryData.enterprises_not_applicable && (
                     <>
                       <Divider className="my-5" />
@@ -1187,7 +1184,7 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
                   {getTabErrors('equipments').length > 0 && (
                     <ErrorsList errors={getTabErrors('equipments')} />
                   )}
-                  {renderApplicableQuestion('equipments_not_applicable')}
+                  {SectionApplicable('equipments_not_applicable')}
                   {!summaryData.equipments_not_applicable && (
                     <>
                       <Divider className="my-5" />

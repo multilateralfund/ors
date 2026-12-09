@@ -27,7 +27,10 @@ const LastTrancheIndicatorsModal = ({
     keepMounted
   >
     <Box className="flex w-full max-w-[90%] flex-col gap-4 absolute-center sm:max-w-lg lg:max-w-3xl">
-      <Typography className="text-[20px] font-medium text-black">
+      <Typography
+        id="last-tranche-indicators-modal"
+        className="text-[20px] font-medium text-black"
+      >
         {title}
       </Typography>
       <Typography className="text-lg text-primary">
