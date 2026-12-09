@@ -46,7 +46,10 @@ const PCRImpactIndicators = ({
         {hasErrors && <SectionErrorIndicator errors={[]} />}
       </span>
       {isExpanded && (
-        <div className="mt-4">
+        <div className="mt-2">
+          <p className="m-0 mb-6 italic text-[#4D4D4D]">
+            The impact indicators are at the stage level.
+          </p>
           {impactIndicators.length > 0 ? (
             <div
               className={cx(
