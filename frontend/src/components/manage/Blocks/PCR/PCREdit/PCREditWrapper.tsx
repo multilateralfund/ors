@@ -131,8 +131,12 @@ const PCREditWrapper = () => {
           funds_disbursed: pcrProject.funds_disbursed ?? '',
           actual_date_of_completion: pcrProject.actual_date_of_completion ?? '',
           alternative_technologies: pcrProject.alternative_technologies ?? [],
+          alternative_technologies_not_applicable:
+            !!pcrProject.alternative_technologies_not_applicable,
           enterprises: pcrProject.enterprises ?? [],
+          enterprises_not_applicable: !!pcrProject.enterprises_not_applicable,
           equipments: pcrProject.equipments ?? [],
+          equipments_not_applicable: !!pcrProject.equipments_not_applicable,
         }
 
         return { ...projectData, hasSavedData: hasPCRProjectData(projectData) }

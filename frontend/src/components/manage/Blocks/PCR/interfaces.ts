@@ -116,8 +116,11 @@ export interface PCRSummaryOfKeyDataType {
   project_id: number
   funds_disbursed: string
   actual_date_of_completion: string
+  alternative_technologies_not_applicable: boolean
   alternative_technologies: PCRAlternativeTechnologyType[]
+  enterprises_not_applicable: boolean
   enterprises: PCREnterpriseType[]
+  equipments_not_applicable: boolean
   equipments: PCREquipmentType[]
   hasSavedData?: boolean
 }
@@ -126,8 +129,11 @@ export type PCRProjectResponse = {
   project_id: number
   funds_disbursed?: string | null
   actual_date_of_completion?: string | null
+  alternative_technologies_not_applicable?: boolean
   alternative_technologies?: PCRAlternativeTechnologyType[]
+  enterprises_not_applicable?: boolean
   enterprises?: PCREnterpriseType[]
+  equipments_not_applicable?: boolean
   equipments?: PCREquipmentType[]
 }
 

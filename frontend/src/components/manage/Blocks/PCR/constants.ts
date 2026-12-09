@@ -85,6 +85,10 @@ export const pcrFieldsMapping: { [key: string]: string } = {
   planned_output: 'Planned output(s)',
   actual_activity_output: 'Actual output(s)',
   additional_remarks: 'Additional remarks, if applicable',
+  alternative_technologies_not_applicable:
+    'Is the alternative technology applicable to this project?',
+  enterprises_not_applicable: 'Are enterprises applicable to this project?',
+  equipments_not_applicable: 'Is equipment applicable to this project?',
   delay_clusters: 'Delay cluster',
   root_causes_of_delay: 'Root cause of delay',
   root_cause_id: 'Root cause',
@@ -253,6 +257,12 @@ export const summaryOfKeyDataRowFields = {
   alternative_technologies: ['substance_from', 'substance_to'],
   enterprises: ['name', 'address'],
   equipments: ['name', 'description', 'disposal_type', 'disposal_date'],
+} as const
+
+export const summaryOfKeyDataNotApplicableFields = {
+  alternative_technologies: 'alternative_technologies_not_applicable',
+  enterprises: 'enterprises_not_applicable',
+  equipments: 'equipments_not_applicable',
 } as const
 
 export const borderedValueClassname =

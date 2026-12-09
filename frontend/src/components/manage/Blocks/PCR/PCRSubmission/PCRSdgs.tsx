@@ -12,6 +12,7 @@ import {
 } from '@ors/components/manage/Blocks/ProjectsListing/constants'
 import ProjectsDataContext from '@ors/contexts/Projects/ProjectsDataContext'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
+import { SectionApplyingSelection } from './EditHelperComponents'
 import { TabLabel, PCRTextAreaWidget } from './PCRWidgets'
 import {
   EntryIndex,
@@ -42,29 +43,7 @@ import {
   Divider,
   Checkbox,
   Chip,
-  Button,
-  Radio,
 } from '@mui/material'
-
-const SelectedRadioIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18">
-    <circle cx="9" cy="9" r="8" fill="#DFFF00" />
-    <circle cx="9" cy="9" r="3" fill="#092D3A" />
-  </svg>
-)
-
-const UnselectedRadioIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18">
-    <circle
-      cx="9"
-      cy="9"
-      r="7.5"
-      fill="white"
-      stroke="#94A3B8"
-      strokeWidth="1.2"
-    />
-  </svg>
-)
 
 const PCRSdgs = () => {
   const sectionIdentifier = 'sdgs_contribution'
@@ -212,23 +191,6 @@ const PCRSdgs = () => {
     updateAgencyErrors(() => ({}))
   }
 
-  const buttonStyle = (value: boolean) => ({
-    px: 1.5,
-    py: 0.25,
-    gap: '7px',
-    fontSize: '16px',
-    border: '1px solid',
-    borderRadius: '20px !important',
-    textTransform: 'none !important',
-    color: sdgsApplying === value ? '#FFF' : 'var(--color-primary)',
-    backgroundColor: sdgsApplying === value ? 'var(--color-primary)' : '#FFF',
-    borderColor: sdgsApplying === value ? 'var(--color-primary)' : '#e5e7eb',
-    '&:hover': {
-      backgroundColor: `${sdgsApplying === value ? 'var(--color-primary)' : '#FFF'} !important`,
-      color: `${sdgsApplying === value ? '#FFF' : 'var(--color-primary)'} !important`,
-    },
-  })
-
   return (
     <>
       <Tabs
@@ -275,33 +237,13 @@ const PCRSdgs = () => {
             {pcrFieldsMapping.sdg_applying}
           </span>
           <div className="mt-1.5 flex flex-wrap items-center gap-3">
-            <Button
-              className="mt-1"
-              sx={buttonStyle(true)}
-              onClick={() => handleChangeSdgApplying(true)}
-            >
-              <Radio
-                checked={sdgsApplying}
-                checkedIcon={<SelectedRadioIcon />}
-                icon={<UnselectedRadioIcon />}
-                sx={{ p: 0 }}
-              />
-              Yes
-            </Button>
-            <UserInfo info="If yes, select the SDGs below from the drop-down list (multiple selection allowed) and describe the contribution of the project to each selected SDG." />
-            <Button
-              className="mt-1"
-              sx={buttonStyle(false)}
-              onClick={() => handleChangeSdgApplying(false)}
-            >
-              <Radio
-                checked={!sdgsApplying}
-                checkedIcon={<SelectedRadioIcon />}
-                icon={<UnselectedRadioIcon />}
-                sx={{ p: 0 }}
-              />
-              No
-            </Button>
+            <SectionApplyingSelection
+              value={sdgsApplying}
+              onChange={handleChangeSdgApplying}
+              info={
+                <UserInfo info="If yes, select the SDGs below from the drop-down list (multiple selection allowed) and describe the contribution of the project to each selected SDG." />
+              }
+            />
             <FieldErrorIndicator
               errors={crtAgencyLevelErrors}
               field="sdg_applying"

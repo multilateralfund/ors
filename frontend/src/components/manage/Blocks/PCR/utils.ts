@@ -12,6 +12,7 @@ import {
   pcrFieldsErrorsMapping,
   summaryOfKeyDataField,
   summaryOfKeyDataRowFields,
+  summaryOfKeyDataNotApplicableFields,
   sdgsContributionField,
   supportingEvidencesField,
   submitRequiredMessage,
@@ -74,8 +75,11 @@ export type PCRSummaryProjectPayload = {
   project_id: number
   funds_disbursed: string | null
   actual_date_of_completion: string | null
+  alternative_technologies_not_applicable: boolean
   alternative_technologies: PCRAlternativeTechnologyType[]
+  enterprises_not_applicable: boolean
   enterprises: PCREnterpriseType[]
+  equipments_not_applicable: boolean
   equipments: (Omit<PCREquipmentType, 'disposal_date'> & {
     disposal_date: string | null
   })[]
@@ -129,11 +133,19 @@ export const buildPCRProjectPayload = (
   project_id: entry.project_id,
   funds_disbursed: cleanNumber(entry.funds_disbursed) ?? null,
   actual_date_of_completion: cleanDate(entry.actual_date_of_completion) ?? null,
-  alternative_technologies: cleanAlternativeTechnologies(
-    entry.alternative_technologies,
-  ),
-  enterprises: cleanEnterprises(entry.enterprises),
-  equipments: cleanEquipments(entry.equipments),
+  alternative_technologies_not_applicable:
+    entry.alternative_technologies_not_applicable,
+  alternative_technologies: entry.alternative_technologies_not_applicable
+    ? []
+    : cleanAlternativeTechnologies(entry.alternative_technologies),
+  enterprises_not_applicable: entry.enterprises_not_applicable,
+  enterprises: entry.enterprises_not_applicable
+    ? []
+    : cleanEnterprises(entry.enterprises),
+  equipments_not_applicable: entry.equipments_not_applicable,
+  equipments: entry.equipments_not_applicable
+    ? []
+    : cleanEquipments(entry.equipments),
 })
 
 export const hasPCRProjectData = (entry: PCRSummaryOfKeyDataType) => {
@@ -142,6 +154,9 @@ export const hasPCRProjectData = (entry: PCRSummaryOfKeyDataType) => {
   return (
     payload.funds_disbursed !== null ||
     payload.actual_date_of_completion !== null ||
+    payload.alternative_technologies_not_applicable ||
+    payload.enterprises_not_applicable ||
+    payload.equipments_not_applicable ||
     payload.alternative_technologies.length > 0 ||
     payload.enterprises.length > 0 ||
     payload.equipments.length > 0
@@ -496,8 +511,14 @@ export const getSummaryOfKeyDataErrors = (
     : omit(updatedErrors, ['project_submission_status'])
 
   forEach(summaryOfKeyDataRowFields, (rowFields, section) => {
-    const rows: Record<string, any>[] =
-      project[section as keyof typeof summaryOfKeyDataRowFields] ?? []
+    const crtSection = section as keyof typeof summaryOfKeyDataRowFields
+
+    if (project[summaryOfKeyDataNotApplicableFields[crtSection]]) {
+      updatedErrors = omit(updatedErrors, [section])
+      return
+    }
+
+    const rows: Record<string, any>[] = project[crtSection] ?? []
 
     updatedErrors = {
       ...updatedErrors,
@@ -796,7 +817,9 @@ export const getEnterpriseAddresses = (
   uniq(
     compact(
       flatMap(summaryOfKeyData, (entry) =>
-        map(entry.enterprises, (enterprise) => enterprise.address?.trim()),
+        entry.enterprises_not_applicable
+          ? []
+          : map(entry.enterprises, (enterprise) => enterprise.address?.trim()),
       ),
     ),
   ).join(', ')
