@@ -3,12 +3,14 @@ import { useContext, useState } from 'react'
 import CustomLink from '@ors/components/ui/Link/Link'
 import { CancelButton } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
+import LastTrancheIndicatorsModal from '../PCRCreate/LastTrancheIndicatorsModal'
+import { PCRLastTrancheType } from '../interfaces'
 import { api } from '@ors/helpers'
 
 import { Modal, Box, Typography, CircularProgress } from '@mui/material'
+import { capitalize, isEmpty, omit } from 'lodash'
 import { useLocation, useParams } from 'wouter'
 import { enqueueSnackbar } from 'notistack'
-import { capitalize } from 'lodash'
 
 const ChangeVersionModal = ({
   modalType,
@@ -24,6 +26,12 @@ const ChangeVersionModal = ({
   const [_, setLocation] = useLocation()
 
   const [isProcessing, setIsProcessing] = useState(false)
+  const [lastTrancheError, setLastTrancheError] = useState<{
+    title: string
+    message: string
+    projects: PCRLastTrancheType[]
+    canFixInEdit: boolean
+  } | null>(null)
 
   const actions: Record<
     string,
@@ -83,19 +91,40 @@ const ChangeVersionModal = ({
       const data =
         error instanceof Response ? await error.json().catch(() => null) : null
 
-      enqueueSnackbar(
-        <>{data?.error ?? `Could not ${modalTitle} PCR. Please try again.`}</>,
-        { variant: 'error' },
-      )
+      const lastTrancheProjects = data?.errors?.last_tranche_projects
+      const errorMessage =
+        data?.error ?? `Could not ${modalTitle} PCR. Please try again.`
 
-      if (
+      const canFixInEdit =
         !editPCR &&
-        (data?.errors || data?.not_approved_projects) &&
-        pcr.data?.editable
-      ) {
+        (!isEmpty(omit(data?.errors, 'last_tranche_projects')) ||
+          !!data?.not_approved_projects) &&
+        !!pcr.data?.editable
+
+      if (lastTrancheProjects?.length) {
+        setLastTrancheError({
+          title: actionLabel,
+          message: errorMessage,
+          projects: lastTrancheProjects,
+          canFixInEdit,
+        })
+        return
+      }
+
+      enqueueSnackbar(<>{errorMessage}</>, { variant: 'error' })
+
+      if (canFixInEdit) {
         setLocation(`/pcr/${project_id}/${pcr_id}/edit`)
       }
     }
+  }
+
+  const closeLastTrancheError = () => {
+    if (lastTrancheError?.canFixInEdit) {
+      setLocation(`/pcr/${project_id}/${pcr_id}/edit`)
+    }
+
+    setLastTrancheError(null)
   }
 
   const onAction = async () => {
@@ -118,42 +147,52 @@ const ChangeVersionModal = ({
   }
 
   return (
-    <Modal
-      aria-labelledby="change-version-modal"
-      open={!!modalType}
-      onClose={onClose}
-    >
-      <Box className="flex w-full max-w-[90%] flex-col px-0 absolute-center md:max-w-2xl">
-        <Typography className="mx-6 mb-4 mt-1 text-2xl font-medium">
-          {actionLabel}
-        </Typography>
-        <div className="mb-4 bg-common-containerBg p-6 text-lg">
-          {action?.confirmMessage ??
-            `Are you sure you want to ${modalTitle} this PCR?`}
-        </div>
-        <div className="mr-6 flex flex-wrap justify-end gap-3">
-          <CustomLink
-            className="h-10 px-4 py-2 text-lg uppercase"
-            onClick={onAction}
-            disabled={isProcessing}
-            href={null}
-            color="secondary"
-            variant="contained"
-            button
-          >
+    <>
+      {lastTrancheError && (
+        <LastTrancheIndicatorsModal
+          title={lastTrancheError.title}
+          message={lastTrancheError.message}
+          projects={lastTrancheError.projects}
+          onClose={closeLastTrancheError}
+        />
+      )}
+      <Modal
+        aria-labelledby="change-version-modal"
+        open={!!modalType}
+        onClose={onClose}
+      >
+        <Box className="flex w-full max-w-[90%] flex-col px-0 absolute-center md:max-w-2xl">
+          <Typography className="mx-6 mb-4 mt-1 text-2xl font-medium">
             {actionLabel}
-          </CustomLink>
-          <CancelButton onClick={onClose} />
-          {isProcessing && (
-            <CircularProgress
-              className="mb-1 ml-1.5 mt-auto"
-              color="inherit"
-              size="30px"
-            />
-          )}
-        </div>
-      </Box>
-    </Modal>
+          </Typography>
+          <div className="mb-4 bg-common-containerBg p-6 text-lg">
+            {action?.confirmMessage ??
+              `Are you sure you want to ${modalTitle} this PCR?`}
+          </div>
+          <div className="mr-6 flex flex-wrap justify-end gap-3">
+            <CustomLink
+              className="h-10 px-4 py-2 text-lg uppercase"
+              onClick={onAction}
+              disabled={isProcessing}
+              href={null}
+              variant="contained"
+              color="secondary"
+              button
+            >
+              {actionLabel}
+            </CustomLink>
+            <CancelButton onClick={onClose} />
+            {isProcessing && (
+              <CircularProgress
+                className="mb-1 ml-1.5 mt-auto"
+                color="inherit"
+                size="30px"
+              />
+            )}
+          </div>
+        </Box>
+      </Modal>
+    </>
   )
 }
 

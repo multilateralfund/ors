@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines
 import json
 from decimal import Decimal
 from datetime import datetime, timezone as dt_timezone, date
@@ -13,6 +14,9 @@ from rest_framework.test import APIClient
 
 from core.api.tests.factories import (
     AgencyFactory,
+    AnnualAgencyProjectReportFactory,
+    AnnualProgressReportFactory,
+    AnnualProjectReportFactory,
     CountryFactory,
     MetaProjectFactory,
     PCRRootCausesOfDelayFactory,
@@ -30,6 +34,7 @@ from core.api.tests.factories import (
     ProjectTypeFactory,
     SubstanceFactory,
 )
+from core.models.annual_project_report import AnnualProgressReport
 from core.models.country import Country
 from core.models.project import Project
 from core.models.project_completion_report import (
@@ -41,7 +46,7 @@ from core.models.project_completion_report import (
 )
 from core.models.project_pcr_exclusion import ProjectPCRRequiredExclusionRule
 
-# pylint: disable=too-many-locals,too-many-lines,unused-argument,too-many-statements,too-many-arguments
+# pylint: disable=too-many-locals,unused-argument,too-many-statements,too-many-arguments
 
 pytestmark = pytest.mark.django_db
 
@@ -392,7 +397,7 @@ def test_pcr_project_create(
                         _pcr_project_payload(
                             project,
                             funds_disbursed="12345.67",
-                            planned_date_of_completion="2026-06-30",
+                            actual_date_of_completion="2026-06-30",
                             alternative_technologies=[
                                 {
                                     "substance_from": substance_from.id,
@@ -458,7 +463,7 @@ def test_pcr_project_create(
     assert filenames == {"doc1.pdf", "doc2.pdf"}
 
     assert pcr_project.funds_disbursed == Decimal("12345.670000000000000")
-    assert str(pcr_project.planned_date_of_completion) == "2026-06-30"
+    assert str(pcr_project.actual_date_of_completion) == "2026-06-30"
     assert list(
         pcr_project.alternative_technologies.values(
             "substance_from_id", "substance_to_id"
@@ -597,7 +602,7 @@ def test_pcr_project_create(
     assert response.data["pcr_projects"][0]["funds_disbursed"] == (
         "12345.670000000000000"
     )
-    assert response.data["pcr_projects"][0]["planned_date_of_completion"] == (
+    assert response.data["pcr_projects"][0]["actual_date_of_completion"] == (
         "2026-06-30"
     )
     assert response.data["pcr_projects"][0]["alternative_technologies"] == [
@@ -639,7 +644,7 @@ def test_pcr_project_create_with_multiple_projects(
                     "pcr_projects": [
                         _pcr_project_payload(
                             projects[0],
-                            planned_date_of_completion="2026-06-30",
+                            actual_date_of_completion="2026-06-30",
                         )
                     ],
                 },
@@ -655,12 +660,10 @@ def test_pcr_project_create_with_multiple_projects(
     ]
     assert PCRProject.objects.filter(pcr_id=response.data["id"]).count() == 2
     assert (
-        str(PCRProject.objects.get(project=projects[0]).planned_date_of_completion)
+        str(PCRProject.objects.get(project=projects[0]).actual_date_of_completion)
         == "2026-06-30"
     )
-    assert (
-        PCRProject.objects.get(project=projects[1]).planned_date_of_completion is None
-    )
+    assert PCRProject.objects.get(project=projects[1]).actual_date_of_completion is None
 
 
 def test_pcr_project_create_includes_approved_and_pending_projects(
@@ -1004,7 +1007,7 @@ def test_pcr_retrieve(client, admin_user):
         pcr=pcr,
         project=project,
         funds_disbursed="123.45",
-        planned_date_of_completion="2026-06-30",
+        actual_date_of_completion="2026-06-30",
     )
     substance_from = SubstanceFactory.create()
     substance_to = SubstanceFactory.create()
@@ -1034,7 +1037,7 @@ def test_pcr_retrieve(client, admin_user):
     assert response.data["pcr_projects"][0]["funds_disbursed"] == (
         "123.450000000000000"
     )
-    assert response.data["pcr_projects"][0]["planned_date_of_completion"] == (
+    assert response.data["pcr_projects"][0]["actual_date_of_completion"] == (
         "2026-06-30"
     )
     assert response.data["pcr_projects"][0]["alternative_technologies"] == [
@@ -1088,7 +1091,7 @@ def test_pcr_update_ignores_submission_date_and_updates_nested_project(
                         _pcr_project_payload(
                             projects[0],
                             funds_disbursed="9876.54",
-                            planned_date_of_completion="2026-08-31",
+                            actual_date_of_completion="2026-08-31",
                             alternative_technologies=[
                                 {
                                     "substance_from": substance_from.id,
@@ -1126,7 +1129,7 @@ def test_pcr_update_ignores_submission_date_and_updates_nested_project(
     # submission_date is filled by the server on submit
     assert pcr.submission_date is None
     assert pcr_projects[0].funds_disbursed == Decimal("9876.540000000000000")
-    assert str(pcr_projects[0].planned_date_of_completion) == "2026-08-31"
+    assert str(pcr_projects[0].actual_date_of_completion) == "2026-08-31"
     assert not PCRProjectEnterprise.objects.filter(id=existing_enterprise.id).exists()
     assert list(
         pcr_projects[0].alternative_technologies.values(
@@ -1210,7 +1213,7 @@ def test_pcr_update_rolls_back_parent_and_nested_projects(client, admin_user):
                         "pcr_projects": [
                             {
                                 "project_id": project.id,
-                                "planned_date_of_completion": "2026-07-10",
+                                "actual_date_of_completion": "2026-07-10",
                             }
                             for project in projects
                         ],
@@ -1227,7 +1230,7 @@ def test_pcr_update_rolls_back_parent_and_nested_projects(client, admin_user):
     for pcr_project in pcr_projects:
         pcr_project.refresh_from_db()
     assert pcr.submission_date is None
-    assert [pcr_project.planned_date_of_completion for pcr_project in pcr_projects] == [
+    assert [pcr_project.actual_date_of_completion for pcr_project in pcr_projects] == [
         None,
         None,
     ]
@@ -1556,3 +1559,159 @@ def test_increase_version_copies_sdg_applying(admin_user):
     archived_sdg = archived.sustainable_development_goals.get()
     assert archived_sdg.sdg_applying is False
     assert archived_sdg.sdg_not_applying_explanation == "Not relevant"
+
+
+def test_pcr_update_completed_by_date_and_not_applicable_rows(client, admin_user):
+    meta_project = MetaProjectFactory.create()
+    project = ProjectFactory.create(meta_project=meta_project)
+    pcr = PCR.objects.create(meta_project=meta_project)
+    pcr_project = PCRProject.objects.create(pcr=pcr, project=project)
+    detail_url = reverse("project-completion-report-detail", args=[pcr.id])
+    client.force_authenticate(user=admin_user)
+
+    response = client.patch(
+        detail_url,
+        {
+            "metadata": json.dumps(
+                {
+                    "completed_by": PCR.CompletedBy.LEAD_AGENCY,
+                    "completed_by_date": "2026-12-01",
+                    "pcr_projects": [
+                        _pcr_project_payload(
+                            project,
+                            alternative_technologies_not_applicable=True,
+                            enterprises_not_applicable=True,
+                            equipments_not_applicable=False,
+                        )
+                    ],
+                }
+            ),
+            "files": [],
+        },
+        format="multipart",
+    )
+
+    assert response.status_code == 200, response.data
+    pcr.refresh_from_db()
+    pcr_project.refresh_from_db()
+    assert str(pcr.completed_by_date) == "2026-12-01"
+    assert pcr_project.alternative_technologies_not_applicable is True
+    assert pcr_project.enterprises_not_applicable is True
+    assert pcr_project.equipments_not_applicable is False
+
+    response = client.get(detail_url)
+    assert response.data["completed_by_date"] == "2026-12-01"
+    project_data = response.data["pcr_projects"][0]
+    assert project_data["alternative_technologies_not_applicable"] is True
+    assert project_data["enterprises_not_applicable"] is True
+    assert project_data["equipments_not_applicable"] is False
+
+    # the archived version keeps the values
+    pcr.increase_version(admin_user)
+    archived = PCR.objects.really_all().get(latest_pcr=pcr)
+    assert str(archived.completed_by_date) == "2026-12-01"
+    assert archived.pcr_projects.get().enterprises_not_applicable is True
+
+
+def _endorsed_apr(project, year, date_actual_completion, endorsed=True):
+    # there is a single progress report per year
+    progress_report = AnnualProgressReport.objects.filter(year=year).first()
+    if not progress_report:
+        progress_report = AnnualProgressReportFactory(year=year, endorsed=endorsed)
+    agency_report = AnnualAgencyProjectReportFactory(progress_report=progress_report)
+    return AnnualProjectReportFactory(
+        project=project,
+        report=agency_report,
+        date_actual_completion=date_actual_completion,
+    )
+
+
+def test_pcr_create_prefills_actual_date_of_completion_from_apr(
+    client, url, admin_user, project_approved_status
+):
+    meta_project = MetaProjectFactory.create()
+    projects = ProjectFactory.create_batch(
+        3,
+        meta_project=meta_project,
+        submission_status=project_approved_status,
+        date_completion=date(2025, 12, 31),
+    )
+    # the latest endorsed APR is used
+    _endorsed_apr(projects[0], 2024, date(2024, 5, 31))
+    _endorsed_apr(projects[0], 2025, date(2025, 6, 30))
+    _endorsed_apr(projects[0], 2026, date(2026, 7, 31), endorsed=False)
+    # the value sent by the user is kept
+    _endorsed_apr(projects[1], 2025, date(2025, 6, 30))
+    client.force_authenticate(user=admin_user)
+
+    response = client.post(
+        url,
+        {
+            "metadata": json.dumps(
+                {
+                    "meta_project_id": meta_project.id,
+                    "pcr_projects": [
+                        _pcr_project_payload(
+                            projects[1],
+                            actual_date_of_completion="2026-01-15",
+                            # derived from the project, can't be changed
+                            planned_date_of_completion="2030-01-01",
+                        )
+                    ],
+                }
+            ),
+            "files": [],
+        },
+        format="multipart",
+    )
+
+    assert response.status_code == 201, response.data
+    data = {item["project_id"]: item for item in response.data["pcr_projects"]}
+    assert data[projects[0].id]["actual_date_of_completion"] == "2025-06-30"
+    assert data[projects[1].id]["actual_date_of_completion"] == "2026-01-15"
+    # no endorsed APR
+    assert data[projects[2].id]["actual_date_of_completion"] is None
+    for project in projects:
+        assert data[project.id]["planned_date_of_completion"] == "2025-12-31"
+    assert not PCRProject.objects.filter(
+        planned_date_of_completion__isnull=False
+    ).exists()
+
+
+def test_pcr_update_planned_date_of_completion_is_read_only(client, admin_user):
+    meta_project = MetaProjectFactory.create()
+    project = ProjectFactory.create(
+        meta_project=meta_project, date_completion=date(2025, 12, 31)
+    )
+    pcr = PCR.objects.create(meta_project=meta_project)
+    pcr_project = PCRProject.objects.create(
+        pcr=pcr, project=project, actual_date_of_completion=date(2025, 6, 30)
+    )
+    client.force_authenticate(user=admin_user)
+
+    response = client.patch(
+        reverse("project-completion-report-detail", args=[pcr.id]),
+        {
+            "metadata": json.dumps(
+                {
+                    "pcr_projects": [
+                        _pcr_project_payload(
+                            project,
+                            planned_date_of_completion="2030-01-01",
+                            actual_date_of_completion="2026-02-28",
+                        )
+                    ]
+                }
+            ),
+            "files": [],
+        },
+        format="multipart",
+    )
+
+    assert response.status_code == 200, response.data
+    pcr_project.refresh_from_db()
+    assert pcr_project.planned_date_of_completion is None
+    assert str(pcr_project.actual_date_of_completion) == "2026-02-28"
+    project_data = response.data["pcr_projects"][0]
+    assert project_data["planned_date_of_completion"] == "2025-12-31"
+    assert project_data["actual_date_of_completion"] == "2026-02-28"

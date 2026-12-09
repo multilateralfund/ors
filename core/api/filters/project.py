@@ -43,11 +43,12 @@ def project_has_cooperating_agency_q(prefix=""):
 
 def completed_meta_projects():
     """
-    Meta projects with all their projects completed or transferred.
+    Meta projects with all their projects completed, financially completed or
+    transferred.
     """
     invalid_entries = Project.objects.filter(
         meta_project_id=OuterRef("pk"),
-    ).exclude(status__name__in=["Completed", "Transferred"])
+    ).exclude(status__name__in=MetaProject.COMPLETED_PROJECT_STATUSES)
     return MetaProject.objects.filter(~Exists(invalid_entries))
 
 
@@ -125,6 +126,15 @@ class ProjectFilter(filters.FilterSet):
         field_name="lead_agency",
         queryset=Agency.objects.all(),
         widget=CSVWidget,
+    )
+    meta_project_id = filters.ModelMultipleChoiceFilter(
+        field_name="meta_project",
+        queryset=MetaProject.objects.all(),
+        widget=CSVWidget,
+        help_text=(
+            "Comma separated meta project ids, e.g. to export a single PCR from "
+            "the PCR view"
+        ),
     )
 
     pcr_submission_date = filters.DateFromToRangeFilter(

@@ -68,3 +68,21 @@ def get_pcr_phase_out(meta_project):
         "phase_out_co2_eq_t_approved": _sum(entry.co2_mt for entry in ods_odp_entries),
         "phase_out_co2_eq_t_actual": _sum(co2_actual),
     }
+
+
+def get_apr_actual_completion_dates(project_ids):
+    """
+    The actual date of completion reported in the latest endorsed APR of each
+    project, by project id (as `project_apr_date_completed`). Used to prefill the
+    actual date of completion of the PCR projects, it can be changed in the PCR.
+    """
+    result = {}
+    for project_id, date_actual_completion in (
+        AnnualProjectReport.objects.filter(
+            project_id__in=project_ids, report__progress_report__endorsed=True
+        )
+        .order_by("project_id", "-report__progress_report__year")
+        .values_list("project_id", "date_actual_completion")
+    ):
+        result.setdefault(project_id, date_actual_completion)
+    return result

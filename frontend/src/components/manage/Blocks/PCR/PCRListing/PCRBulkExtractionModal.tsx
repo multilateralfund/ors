@@ -6,9 +6,10 @@ import { pcrExportFormats, pcrExportSections } from '../constants'
 import { PCRExportType } from '../interfaces'
 import { api } from '@ors/helpers'
 
+import { useLocation, useParams } from 'wouter'
 import { enqueueSnackbar } from 'notistack'
 import { find, map, omit } from 'lodash'
-import { useLocation } from 'wouter'
+import cx from 'classnames'
 import {
   Box,
   Checkbox,
@@ -26,14 +27,17 @@ const PCRBulkExtractionModal = ({
   open,
   onClose,
   params,
-  pcrCount,
+  pcrCount = 0,
+  title = 'Bulk extraction',
 }: {
   open: boolean
   onClose: () => void
   params: Record<string, any>
-  pcrCount: number
+  pcrCount?: number
+  title?: string
 }) => {
   const [_, setLocation] = useLocation()
+  const { project_id, pcr_id } = useParams<Record<string, string>>()
 
   const [sections, setSections] = useState<string[]>(allSectionIds)
   const [outputFormat, setOutputFormat] = useState('pdf')
@@ -56,7 +60,6 @@ const PCRBulkExtractionModal = ({
       const pcrExport = await api<PCRExportType>(
         'api/pcr-metaprojects/export_pcrs/',
         {
-          // the PCRs of the listing, with all its filters
           params: omit(params, ['limit', 'offset']),
           data: { output_format: outputFormat, sections },
           method: 'POST',
@@ -67,7 +70,11 @@ const PCRBulkExtractionModal = ({
         throw new Error('Empty export response')
       }
 
-      setLocation(`/pcr/exports/${pcrExport.id}`)
+      setLocation(
+        pcr_id
+          ? `/pcr/exports/${pcrExport.id}/${project_id}/${pcr_id}`
+          : `/pcr/exports/${pcrExport.id}`,
+      )
     } catch (error) {
       const data =
         error instanceof Response ? await error.json().catch(() => null) : null
@@ -97,14 +104,19 @@ const PCRBulkExtractionModal = ({
       <Box className="flex max-h-[90vh] w-full max-w-[90%] flex-col overflow-y-auto px-0 absolute-center md:max-w-2xl">
         <Typography
           id="pcr-bulk-extraction-modal"
-          className="mx-6 mb-1 mt-1 text-2xl font-medium"
+          className={cx('mx-6 mt-1 text-2xl font-medium', {
+            'mb-1': !pcr_id,
+            'mb-4': pcr_id,
+          })}
         >
-          Bulk extraction
+          {title}
         </Typography>
-        <Typography className="mx-6 mb-4 text-lg text-[#4D4D4D]">
-          {pcrCount} PCR{pcrCount === 1 ? '' : 's'} matching the filters applied
-          in the listing.
-        </Typography>
+        {!pcr_id && (
+          <Typography className="mx-6 mb-4 text-lg text-[#4D4D4D]">
+            {pcrCount} PCR{pcrCount === 1 ? '' : 's'} matching the filters
+            applied in the listing.
+          </Typography>
+        )}
         <div className="mb-4 flex flex-col gap-4 bg-common-containerBg p-6 text-lg">
           <div className="flex flex-col">
             <Typography className="mb-1 text-lg font-medium">

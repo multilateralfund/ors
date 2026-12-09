@@ -48,6 +48,7 @@ def fill_pcr_required_data(pcr):
         rating=PCR.Rating.HIGHLY_SATISFACTORY,
         rating_explanation="Explanation",
         completed_by=PCR.CompletedBy.LEAD_AGENCY,
+        completed_by_date=date(2026, 1, 1),
         impact_indicators=[
             {**indicator, "value": _impact_indicator_value(indicator)}
             for indicator in pcr.impact_indicators or []
@@ -64,7 +65,7 @@ def fill_pcr_required_data(pcr):
     for pcr_project in pcr.pcr_projects.select_related("project"):
         agency_ids.add(pcr_project.project.agency_id)
         pcr_project.funds_disbursed = pcr_project.funds_disbursed or Decimal("100.00")
-        pcr_project.planned_date_of_completion = date(2026, 1, 1)
+        pcr_project.actual_date_of_completion = date(2026, 1, 1)
         pcr_project.save()
         PCRProjectAlternativeTechnology.objects.create(
             pcr_project=pcr_project, substance_from=substance, substance_to=substance

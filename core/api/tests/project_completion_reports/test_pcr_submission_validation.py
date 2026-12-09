@@ -18,6 +18,8 @@ from core.models.project_completion_report import (
     PCRGenderMainstreaming,
     PCRLearnedLessonDescription,
     PCRProject,
+    PCRProjectAlternativeTechnology,
+    PCRProjectEnterprise,
     PCRProjectEquipment,
     PCRSustainableDevelopmentGoal,
     PCRSustainableDevelopmentGoalDescription,
@@ -82,11 +84,12 @@ def test_empty_pcr_errors(empty_pcr, lead_agency):
         "rating": REQUIRED,
         "rating_explanation": REQUIRED,
         "completed_by": REQUIRED,
+        "completed_by_date": REQUIRED,
         "additional_comments": REQUIRED,
         "pcr_projects": {
             project_id: {
                 "funds_disbursed": REQUIRED,
-                "planned_date_of_completion": REQUIRED,
+                "actual_date_of_completion": REQUIRED,
                 "alternative_technologies": REQUIRED,
                 "enterprises": REQUIRED,
                 "equipments": REQUIRED,
@@ -192,6 +195,45 @@ def test_nested_rows_errors(pcr, lead_agency):
             lead_agency.id: {"goals": {goal.id: {"description": REQUIRED}}}
         },
     }
+
+
+def test_completed_by_date_is_required(pcr):
+    PCR.objects.filter(pk=pcr.pk).update(completed_by_date=None)
+    pcr.refresh_from_db()
+
+    assert get_pcr_submission_errors(pcr) == {"completed_by_date": REQUIRED}
+
+
+@pytest.mark.parametrize(
+    "field,model",
+    [
+        ("alternative_technologies", PCRProjectAlternativeTechnology),
+        ("enterprises", PCRProjectEnterprise),
+        ("equipments", PCRProjectEquipment),
+    ],
+)
+def test_not_applicable_rows_are_not_required(pcr, field, model):
+    pcr_project = pcr.pcr_projects.get()
+    model.objects.filter(pcr_project=pcr_project).delete()
+
+    assert get_pcr_submission_errors(pcr) == {
+        "pcr_projects": {pcr_project.project_id: {field: REQUIRED}}
+    }
+
+    setattr(pcr_project, f"{field}_not_applicable", True)
+    pcr_project.save()
+
+    assert get_pcr_submission_errors(pcr) == {}
+
+
+def test_not_applicable_rows_are_not_validated(pcr):
+    # rows should not be sent for a N/A list, but they are not checked if they are
+    pcr_project = pcr.pcr_projects.get()
+    PCRProjectEquipment.objects.filter(pcr_project=pcr_project).update(name="")
+    pcr_project.equipments_not_applicable = True
+    pcr_project.save()
+
+    assert get_pcr_submission_errors(pcr) == {}
 
 
 def test_delay_cause_requires_root_cause(pcr, lead_agency):

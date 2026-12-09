@@ -71,6 +71,10 @@ class MetaProject(models.Model):
         DRAFT = "Draft", "Draft"
         FINAL = "Final", "Final"
 
+    # A meta project is completed (e.g. in the PCR listing) if all its projects
+    # have one of these statuses
+    COMPLETED_PROJECT_STATUSES = ["Completed", "Financially completed", "Transferred"]
+
     lead_agency = models.ForeignKey(
         Agency, on_delete=models.PROTECT, null=True, blank=True
     )

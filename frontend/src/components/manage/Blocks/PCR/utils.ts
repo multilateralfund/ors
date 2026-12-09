@@ -12,6 +12,7 @@ import {
   pcrFieldsErrorsMapping,
   summaryOfKeyDataField,
   summaryOfKeyDataRowFields,
+  summaryOfKeyDataNotApplicableFields,
   sdgsContributionField,
   supportingEvidencesField,
   submitRequiredMessage,
@@ -34,7 +35,6 @@ import {
   PCRSdgsData,
   PCRSupportingEvidencesData,
   FormattedSupportingEvidencesData,
-  PCRLastTrancheErrorType,
   PCRHistoryItem,
   OptionsType,
 } from './interfaces'
@@ -74,9 +74,12 @@ import {
 export type PCRSummaryProjectPayload = {
   project_id: number
   funds_disbursed: string | null
-  planned_date_of_completion: string | null
+  actual_date_of_completion: string | null
+  alternative_technologies_not_applicable: boolean
   alternative_technologies: PCRAlternativeTechnologyType[]
+  enterprises_not_applicable: boolean
   enterprises: PCREnterpriseType[]
+  equipments_not_applicable: boolean
   equipments: (Omit<PCREquipmentType, 'disposal_date'> & {
     disposal_date: string | null
   })[]
@@ -129,13 +132,20 @@ export const buildPCRProjectPayload = (
 ): PCRSummaryProjectPayload => ({
   project_id: entry.project_id,
   funds_disbursed: cleanNumber(entry.funds_disbursed) ?? null,
-  planned_date_of_completion:
-    cleanDate(entry.planned_date_of_completion) ?? null,
-  alternative_technologies: cleanAlternativeTechnologies(
-    entry.alternative_technologies,
-  ),
-  enterprises: cleanEnterprises(entry.enterprises),
-  equipments: cleanEquipments(entry.equipments),
+  actual_date_of_completion: cleanDate(entry.actual_date_of_completion) ?? null,
+  alternative_technologies_not_applicable:
+    entry.alternative_technologies_not_applicable,
+  alternative_technologies: entry.alternative_technologies_not_applicable
+    ? []
+    : cleanAlternativeTechnologies(entry.alternative_technologies),
+  enterprises_not_applicable: entry.enterprises_not_applicable,
+  enterprises: entry.enterprises_not_applicable
+    ? []
+    : cleanEnterprises(entry.enterprises),
+  equipments_not_applicable: entry.equipments_not_applicable,
+  equipments: entry.equipments_not_applicable
+    ? []
+    : cleanEquipments(entry.equipments),
 })
 
 export const hasPCRProjectData = (entry: PCRSummaryOfKeyDataType) => {
@@ -143,7 +153,10 @@ export const hasPCRProjectData = (entry: PCRSummaryOfKeyDataType) => {
 
   return (
     payload.funds_disbursed !== null ||
-    payload.planned_date_of_completion !== null ||
+    payload.actual_date_of_completion !== null ||
+    payload.alternative_technologies_not_applicable ||
+    payload.enterprises_not_applicable ||
+    payload.equipments_not_applicable ||
     payload.alternative_technologies.length > 0 ||
     payload.enterprises.length > 0 ||
     payload.equipments.length > 0
@@ -486,8 +499,8 @@ export const getSummaryOfKeyDataErrors = (
 ) => {
   let updatedErrors = setRequiredError(
     setRequiredError(prevErrors, 'funds_disbursed', project.funds_disbursed),
-    'planned_date_of_completion',
-    project.planned_date_of_completion,
+    'actual_date_of_completion',
+    project.actual_date_of_completion,
   )
 
   updatedErrors = isNotApproved
@@ -498,8 +511,14 @@ export const getSummaryOfKeyDataErrors = (
     : omit(updatedErrors, ['project_submission_status'])
 
   forEach(summaryOfKeyDataRowFields, (rowFields, section) => {
-    const rows: Record<string, any>[] =
-      project[section as keyof typeof summaryOfKeyDataRowFields] ?? []
+    const crtSection = section as keyof typeof summaryOfKeyDataRowFields
+
+    if (project[summaryOfKeyDataNotApplicableFields[crtSection]]) {
+      updatedErrors = omit(updatedErrors, [section])
+      return
+    }
+
+    const rows: Record<string, any>[] = project[crtSection] ?? []
 
     updatedErrors = {
       ...updatedErrors,
@@ -534,7 +553,7 @@ export const groupSummaryOfKeyDataErrors = (
   const groupedErrors = {
     general: pick(projectErrors, [
       'funds_disbursed',
-      'planned_date_of_completion',
+      'actual_date_of_completion',
     ]),
     alternative_technologies: pick(projectErrors, 'alternative_technologies'),
     enterprises: pick(projectErrors, 'enterprises'),
@@ -633,6 +652,7 @@ export const getFormData = (
       overview.rating === getOtherOptionId(ratingOptions)
         ? overview.rating_explanation_other
         : null,
+    completed_by_date: overview.completed_by_date || null,
   }
 
   const filteredSummaryOfKeyData = map(
@@ -750,9 +770,9 @@ export const getComputedFields = (
   }
 
   const dateApproved = crtProject.date_approved ?? null
-  const actualCompletionDate = crtProject.actual_date_of_completion ?? null
-  const plannedCompletionDate =
-    draftSummaryData?.planned_date_of_completion ?? null
+  const plannedCompletionDate = crtProject.planned_date_of_completion || null
+  const actualCompletionDate =
+    draftSummaryData?.actual_date_of_completion || null
 
   const plannedDuration =
     getProjectDuration({
@@ -797,7 +817,9 @@ export const getEnterpriseAddresses = (
   uniq(
     compact(
       flatMap(summaryOfKeyData, (entry) =>
-        map(entry.enterprises, (enterprise) => enterprise.address?.trim()),
+        entry.enterprises_not_applicable
+          ? []
+          : map(entry.enterprises, (enterprise) => enterprise.address?.trim()),
       ),
     ),
   ).join(', ')
@@ -939,11 +961,6 @@ export const getSubstanceClassName = (substance: string) => {
     'border-current': !!substance && !isHCFC && !isHFC,
   })
 }
-
-export const getLastTrancheError = (
-  data: any,
-): PCRLastTrancheErrorType | null =>
-  Array.isArray(data?.last_tranche_projects) ? data : null
 
 export const getHistoryUserName = ({ user }: PCRHistoryItem) =>
   [user?.first_name, user?.last_name].filter(Boolean).join(' ') ||

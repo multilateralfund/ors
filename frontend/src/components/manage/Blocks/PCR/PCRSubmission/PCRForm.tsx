@@ -260,17 +260,17 @@ const PCRForm = ({ mode }: { mode: string }) => {
 
   useEffect(() => {
     const summaryProjectIds = map(summaryOfKeyData, 'project_id')
-    const missingProjectIds = filter(
-      projectIds,
-      (id) => !summaryProjectIds.includes(id),
+    const missingProjects = filter(
+      pcrMetaproject.data?.projects,
+      ({ id }) => !summaryProjectIds.includes(id),
     )
 
-    if (missingProjectIds.length > 0) {
+    if (missingProjects.length > 0) {
       setPCRData((prevData) => ({
         ...prevData,
         summary_of_key_data: [
           ...(prevData.summary_of_key_data || []),
-          ...map(missingProjectIds, createSummaryData),
+          ...map(missingProjects, (project) => createSummaryData(project)),
         ],
       }))
     }

@@ -7,7 +7,7 @@ from unittest.mock import patch
 import docx
 import openpyxl
 import pytest
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.db import connection
@@ -18,7 +18,7 @@ from rest_framework.test import APIClient
 
 from core.api.export.pcr.constants import SECTION_KEYS
 from core.api.export.pcr.generate import generate_pcr_export
-from core.api.export.pcr.sections import months_between
+from core.api.export.pcr.sections import PCRDocumentBuilder, months_between
 from core.api.tests.conftest import pdf_text
 from core.api.tests.factories import (
     AgencyFactory,
@@ -133,7 +133,7 @@ def _setup_export(country_ro, lead_agency, cooperating_agency, project_approved_
             pcr=pcr,
             project=project,
             funds_disbursed=Decimal("250.00"),
-            planned_date_of_completion=date(2021, 1, 15),
+            actual_date_of_completion=date(2021, 1, 15),
         )
     fill_pcr_required_data(pcr)
 
@@ -282,6 +282,81 @@ class TestCreatePCRExport:
 
         response, _ = _create_export(client, _pcr_user("PCR - Viewer", other_agency))
         assert response.data["pcr_count"] == 1
+
+
+class TestSinglePCRExport:
+    """
+    The export of a single PCR, from the PCR view ("Download PCR"), with the
+    same options as the bulk extraction.
+    """
+
+    def test_single_pcr(self, client, full_access_user, _setup_export):
+        pcr = _setup_export
+        response, mock_delay = _create_export(
+            client,
+            full_access_user,
+            params=f"?meta_project_id={pcr.meta_project_id}",
+            output_format="docx",
+            sections=["overview"],
+        )
+        assert response.status_code == 201
+        assert response.data["pcr_count"] == 1
+        mock_delay.assert_called_once_with(response.data["id"])
+        export = PCRExport.objects.get(id=response.data["id"])
+        assert export.meta_project_ids == [pcr.meta_project_id]
+        assert export.output_format == "docx"
+
+    @pytest.mark.parametrize(
+        "group_name", ["PCR - Viewer", "PCR - Submitter", "PCR - Secretariat"]
+    )
+    def test_agencies_and_secretariat(
+        self, client, lead_agency, group_name, _setup_export
+    ):
+        pcr = _setup_export
+        user = _pcr_user(group_name, lead_agency)
+        if group_name == "PCR - Secretariat":
+            user.user_permissions.add(
+                *Permission.objects.filter(codename="can_view_all_agencies")
+            )
+        response, _ = _create_export(
+            client, user, params=f"?meta_project_id={pcr.meta_project_id}"
+        )
+        assert response.status_code == 201
+        assert response.data["pcr_count"] == 1
+
+    def test_other_agency_pcr(self, client, _setup_export):
+        pcr = _setup_export
+        other_agency = AgencyFactory.create(name="Other agency", code="OTH")
+        response, mock_delay = _create_export(
+            client,
+            _pcr_user("PCR - Viewer", other_agency),
+            params=f"?meta_project_id={pcr.meta_project_id}",
+        )
+        assert response.status_code == 400
+        mock_delay.assert_not_called()
+
+    def test_current_version_only(
+        self, client, full_access_user, admin_user, _setup_export
+    ):
+        pcr = _setup_export
+        pcr.increase_version(admin_user)
+        PCR.objects.filter(pk=pcr.pk).update(addresses="Current version")
+        response, _ = _create_export(
+            client,
+            full_access_user,
+            params=f"?meta_project_id={pcr.meta_project_id}",
+            output_format="xlsx",
+            sections=["overview"],
+        )
+        assert response.data["pcr_count"] == 1
+        _, content = _run_and_download(client, response)
+        wb = openpyxl.load_workbook(io.BytesIO(content))
+        # one row for the PCR, the archived version is not exported
+        assert [row[0] for row in list(wb["PCRs"].values)[1:]] == ["ROM/NEW/1"]
+        overview_values = {
+            value for row in wb["Overview"].values for value in row if value
+        }
+        assert "Current version" in overview_values
 
 
 class TestPCRExportFile:
@@ -528,3 +603,48 @@ class TestPCRSubmissionYearFilter:
 )
 def test_months_between(start, end, months):
     assert months_between(start, end) == months
+
+
+def test_completed_by_date_and_not_applicable_rows(
+    lead_agency, project_approved_status
+):
+    meta_project = MetaProjectFactory.create(lead_agency=lead_agency)
+    projects = [
+        ProjectFactory.create(
+            meta_project=meta_project,
+            agency=lead_agency,
+            submission_status=project_approved_status,
+        )
+        for _ in range(2)
+    ]
+    pcr = PCR.objects.create(meta_project=meta_project)
+    for project in projects:
+        PCRProject.objects.create(pcr=pcr, project=project)
+    fill_pcr_required_data(pcr)
+    PCRProject.objects.filter(project=projects[0]).update(
+        alternative_technologies_not_applicable=True,
+        enterprises_not_applicable=True,
+        equipments_not_applicable=True,
+    )
+    pcr.refresh_from_db()
+    builder = PCRDocumentBuilder(pcr, projects)
+
+    overview_fields = builder.build_overview()[-1].items
+    assert ("Date", date(2026, 1, 1)) in overview_fields
+
+    key_data, technologies, enterprises, equipments = (
+        builder.build_summary_of_key_data()
+    )
+    # planned from the project, actual from the PCR (filled with 2026-01-01)
+    assert [row[5:7] for row in key_data.rows] == [
+        [project.date_completion, date(2026, 1, 1)] for project in projects
+    ]
+    code_na, code = projects[0].code, projects[1].code
+    assert technologies.rows[0] == [code_na, "N/A", "N/A"]
+    assert technologies.rows[1][0] == code
+    assert enterprises.rows == [
+        [code_na, "N/A", "N/A"],
+        [code, "Enterprise", "Address"],
+    ]
+    assert equipments.rows[0] == [code_na, "N/A", "N/A", "N/A", "N/A"]
+    assert equipments.rows[1][:3] == [code, "Equipment", "Description"]

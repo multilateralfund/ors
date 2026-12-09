@@ -28,6 +28,7 @@ import {
   ProjectSummary,
 } from '../PCRView/PCRViewTabs/ViewHelperComponents'
 import { useEditPCR } from '../PCREdit/useEditPCR'
+import { SectionApplyingSelection } from './EditHelperComponents'
 import { ApiSubstance } from '@ors/types/api_substances'
 import { ProjectType } from '@ors/types/api_projects'
 import {
@@ -51,6 +52,8 @@ import {
   defaultSummaryOfKeyDataErrors,
   disposalTypeOptions,
   notApprovedProjectMessage,
+  pcrFieldsMapping,
+  summaryOfKeyDataNotApplicableFields,
 } from '../constants'
 import {
   PCRData,
@@ -106,14 +109,17 @@ const createEquipment = (): PCREquipmentType => ({
 })
 
 export const createSummaryData = (
-  projectId: number,
+  project: Pick<ProjectType, 'id' | 'actual_date_of_completion'>,
 ): PCRSummaryOfKeyDataType => ({
-  project_id: projectId,
+  project_id: project.id,
   funds_disbursed: '',
-  planned_date_of_completion: '',
+  actual_date_of_completion: project.actual_date_of_completion ?? '',
   alternative_technologies: [],
+  alternative_technologies_not_applicable: false,
   enterprises: [],
+  enterprises_not_applicable: false,
   equipments: [],
+  equipments_not_applicable: false,
 })
 
 export const cloneSummaryData = (
@@ -263,7 +269,12 @@ const DisposalTypeSelect = ({
   </div>
 )
 
-export const getSummaryTableColumnDefs = () => [
+export const getSummaryTableColumnDefs = (
+  pcrProjects: {
+    project_id: number
+    actual_date_of_completion?: string | null
+  }[],
+) => [
   {
     headerName: 'Type',
     minWidth: 140,
@@ -297,8 +308,17 @@ export const getSummaryTableColumnDefs = () => [
   {
     headerName: 'Actual date of completion',
     minWidth: 145,
-    valueGetter: (params: ValueGetterParams<ProjectType>) =>
-      formatProjectValue(formatDate(params.data?.actual_date_of_completion)),
+    valueGetter: (params: ValueGetterParams<ProjectType>) => {
+      const pcrProject = find(pcrProjects, { project_id: params.data?.id })
+
+      return formatProjectValue(
+        formatDate(
+          pcrProject
+            ? pcrProject.actual_date_of_completion
+            : params.data?.actual_date_of_completion,
+        ),
+      )
+    },
   },
   {
     headerName: 'Funds approved',
@@ -359,7 +379,10 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
     loaded: metaprojectLoaded,
     loading,
   } = pcrMetaproject
-  const projects = metaproject?.projects ?? []
+  const projects = useMemo(
+    () => metaproject?.projects ?? [],
+    [metaproject?.projects],
+  )
 
   const summaryOfKeyDataErrors = errors.summary_of_key_data
   const projectsErrors = summaryOfKeyDataErrors[summaryOfKeyDataField]
@@ -431,8 +454,11 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
     (projectId: number) =>
       PCRData.summary_of_key_data.find(
         (entry) => entry.project_id === projectId,
-      ) ?? createSummaryData(projectId),
-    [PCRData.summary_of_key_data],
+      ) ??
+      createSummaryData(
+        projects.find(({ id }) => id === projectId) ?? { id: projectId },
+      ),
+    [PCRData.summary_of_key_data, projects],
   )
   const summaryData = draftSummaryData
 
@@ -579,9 +605,9 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
           )
         },
       },
-      ...getSummaryTableColumnDefs(),
+      ...getSummaryTableColumnDefs(PCRData.summary_of_key_data),
     ],
-    [openDialog, summaryOfKeyDataErrors],
+    [openDialog, summaryOfKeyDataErrors, PCRData.summary_of_key_data],
   )
 
   const TabLabel = ({ field, label }: { field: string; label: string }) => {
@@ -603,6 +629,29 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
   ) => {
     setDraftSummaryData((currentData) =>
       currentData ? updater(currentData) : currentData,
+    )
+  }
+
+  // Same as the SDGs: "No" hides the rows, they're kept but not sent
+  const renderApplicableQuestion = (
+    field: (typeof summaryOfKeyDataNotApplicableFields)[keyof typeof summaryOfKeyDataNotApplicableFields],
+  ) => {
+    const isNotApplicable = !!summaryData?.[field]
+    const setNotApplicable = (value: boolean) =>
+      updateSummaryData((projectData) => ({ ...projectData, [field]: value }))
+
+    return (
+      <div className="flex flex-col">
+        <span className="text-lg font-semibold text-primary">
+          {pcrFieldsMapping[field]}
+        </span>
+        <div className="mt-1.5 flex flex-wrap items-center gap-3">
+          <SectionApplyingSelection
+            value={!isNotApplicable}
+            onChange={(isApplicable) => setNotApplicable(!isApplicable)}
+          />
+        </div>
+      </div>
     )
   }
 
@@ -818,42 +867,41 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
                         label="Date approved"
                         value={editingProject.date_approved as string}
                       />
+                      <ComputedDateField
+                        label="Planned date of completion"
+                        value={
+                          editingProject.planned_date_of_completion as string
+                        }
+                      />
                       <div>
                         <Label
-                          htmlFor={`planned-date-of-completion-${editingProject.id}`}
+                          htmlFor={`actual-date-of-completion-${editingProject.id}`}
                         >
-                          Planned date of completion
+                          Actual date of completion
                         </Label>
                         <div className="flex items-center">
                           <div className="w-40">
                             <DateInput
-                              id={`planned-date-of-completion-${editingProject.id}`}
+                              id={`actual-date-of-completion-${editingProject.id}`}
                               className="!m-0 w-40 grow-0"
-                              value={summaryData.planned_date_of_completion}
+                              value={summaryData.actual_date_of_completion}
                               formatValue={(value) =>
                                 dayjs(value).format('DD/MM/YYYY')
                               }
                               onChange={(event) =>
                                 updateSummaryData((projectData) => ({
                                   ...projectData,
-                                  planned_date_of_completion:
-                                    event.target.value,
+                                  actual_date_of_completion: event.target.value,
                                 }))
                               }
                             />
                           </div>
                           <FieldErrorIndicator
                             errors={groupedErrors.general}
-                            field="planned_date_of_completion"
+                            field="actual_date_of_completion"
                           />
                         </div>
                       </div>
-                      <ComputedDateField
-                        label="Actual date of completion"
-                        value={
-                          editingProject.actual_date_of_completion as string
-                        }
-                      />
                       <ComputedField
                         label="Planned duration (months)"
                         value={computedFields.planned_duration}
@@ -878,110 +926,129 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
                       errors={getTabErrors('alternative_technologies')}
                     />
                   )}
-                  <div className="flex flex-col">
-                    <div className="flex flex-col gap-y-4">
-                      {summaryData.alternative_technologies.map(
-                        (entry, index) => (
-                          <div
-                            key={index}
-                            className="grid max-w-5xl grid-cols-1 items-end gap-4 md:grid-cols-[18rem_18rem_auto]"
-                          >
-                            {index > 0 && (
-                              <Divider className="col-span-full md:hidden" />
-                            )}
-                            <div className="flex flex-col">
-                              <div className={cx({ 'md:hidden': index !== 0 })}>
-                                <Label
-                                  htmlFor={`substance-from-${editingProject.id}-${index}`}
-                                >
-                                  Substance converted from
-                                </Label>
-                              </div>
-                              <div className="flex items-center">
-                                <SubstanceSelect
-                                  id={`substance-from-${editingProject.id}-${index}`}
-                                  options={substanceOptions}
-                                  value={entry.substance_from}
-                                  onChange={(value) =>
-                                    updateAlternativeTechnology(
-                                      index,
-                                      'substance_from',
-                                      value,
-                                    )
-                                  }
-                                />
-                                <FieldErrorIndicator
-                                  errors={
-                                    alternativeTechnologiesErrors?.[index]
-                                  }
-                                  field="substance_from"
-                                />
-                              </div>
-                            </div>
-                            <div className="flex flex-col">
-                              <div className={cx({ 'md:hidden': index !== 0 })}>
-                                <Label
-                                  htmlFor={`substance-to-${editingProject.id}-${index}`}
-                                >
-                                  Substance converted to
-                                </Label>
-                              </div>
-                              <div className="flex items-center">
-                                <SubstanceSelect
-                                  id={`substance-to-${editingProject.id}-${index}`}
-                                  options={substanceOptions}
-                                  value={entry.substance_to}
-                                  onChange={(value) =>
-                                    updateAlternativeTechnology(
-                                      index,
-                                      'substance_to',
-                                      value,
-                                    )
-                                  }
-                                />
-                                <FieldErrorIndicator
-                                  errors={
-                                    alternativeTechnologiesErrors?.[index]
-                                  }
-                                  field="substance_to"
-                                />
-                              </div>
-                            </div>
-                            <IconButton
-                              aria-label="Remove alternative technology"
-                              className="justify-self-start"
-                              onClick={() => {
-                                updateSummaryData((projectData) => ({
-                                  ...projectData,
-                                  alternative_technologies:
-                                    projectData.alternative_technologies.filter(
-                                      (_, entryIndex) => entryIndex !== index,
-                                    ),
-                                }))
+                  {renderApplicableQuestion(
+                    'alternative_technologies_not_applicable',
+                  )}
+                  {!summaryData.alternative_technologies_not_applicable && (
+                    <>
+                      <Divider className="my-5" />
+                      <div className="flex flex-col">
+                        <div className="flex flex-col gap-y-4">
+                          {summaryData.alternative_technologies.map(
+                            (entry, index) => (
+                              <div
+                                key={index}
+                                className="grid max-w-5xl grid-cols-1 items-end gap-4 md:grid-cols-[18rem_18rem_auto]"
+                              >
+                                {index > 0 && (
+                                  <Divider className="col-span-full md:hidden" />
+                                )}
+                                <div className="flex flex-col">
+                                  <div
+                                    className={cx({ 'md:hidden': index !== 0 })}
+                                  >
+                                    <Label
+                                      htmlFor={`substance-from-${editingProject.id}-${index}`}
+                                    >
+                                      Substance converted from
+                                    </Label>
+                                  </div>
+                                  <div className="flex items-center">
+                                    <SubstanceSelect
+                                      id={`substance-from-${editingProject.id}-${index}`}
+                                      options={substanceOptions}
+                                      value={entry.substance_from}
+                                      onChange={(value) =>
+                                        updateAlternativeTechnology(
+                                          index,
+                                          'substance_from',
+                                          value,
+                                        )
+                                      }
+                                    />
+                                    <FieldErrorIndicator
+                                      errors={
+                                        alternativeTechnologiesErrors?.[index]
+                                      }
+                                      field="substance_from"
+                                    />
+                                  </div>
+                                </div>
+                                <div className="flex flex-col">
+                                  <div
+                                    className={cx({ 'md:hidden': index !== 0 })}
+                                  >
+                                    <Label
+                                      htmlFor={`substance-to-${editingProject.id}-${index}`}
+                                    >
+                                      Substance converted to
+                                    </Label>
+                                  </div>
+                                  <div className="flex items-center">
+                                    <SubstanceSelect
+                                      id={`substance-to-${editingProject.id}-${index}`}
+                                      options={substanceOptions}
+                                      value={entry.substance_to}
+                                      onChange={(value) =>
+                                        updateAlternativeTechnology(
+                                          index,
+                                          'substance_to',
+                                          value,
+                                        )
+                                      }
+                                    />
+                                    <FieldErrorIndicator
+                                      errors={
+                                        alternativeTechnologiesErrors?.[index]
+                                      }
+                                      field="substance_to"
+                                    />
+                                  </div>
+                                </div>
+                                <IconButton
+                                  aria-label="Remove alternative technology"
+                                  className="justify-self-start"
+                                  onClick={() => {
+                                    updateSummaryData((projectData) => ({
+                                      ...projectData,
+                                      alternative_technologies:
+                                        projectData.alternative_technologies.filter(
+                                          (_, entryIndex) =>
+                                            entryIndex !== index,
+                                        ),
+                                    }))
 
-                                updateErrors('alternative_technologies', index)
-                              }}
-                            >
-                              <IoTrash className="fill-gray-400" size={18} />
-                            </IconButton>
-                          </div>
-                        ),
-                      )}
-                    </div>
-                    <SubmitButton
-                      title="Add alternative technology"
-                      onSubmit={() =>
-                        updateSummaryData((projectData) => ({
-                          ...projectData,
-                          alternative_technologies: [
-                            ...projectData.alternative_technologies,
-                            createAlternativeTechnology(),
-                          ],
-                        }))
-                      }
-                      className="mr-auto mt-4 min-h-8"
-                    />
-                  </div>
+                                    updateErrors(
+                                      'alternative_technologies',
+                                      index,
+                                    )
+                                  }}
+                                >
+                                  <IoTrash
+                                    className="fill-gray-400"
+                                    size={18}
+                                  />
+                                </IconButton>
+                              </div>
+                            ),
+                          )}
+                        </div>
+                        <SubmitButton
+                          title="Add alternative technology"
+                          onSubmit={() =>
+                            updateSummaryData((projectData) => ({
+                              ...projectData,
+                              alternative_technologies: [
+                                ...projectData.alternative_technologies,
+                                createAlternativeTechnology(),
+                              ],
+                            }))
+                          }
+                          className="mr-auto mt-4 min-h-8"
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -990,118 +1057,128 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
                   {getTabErrors('enterprises').length > 0 && (
                     <ErrorsList errors={getTabErrors('enterprises')} />
                   )}
-                  <div className="flex flex-col">
-                    <div className="flex flex-col gap-y-4">
-                      {summaryData.enterprises.map((entry, index) => (
-                        <div
-                          key={index}
-                          className="grid max-w-5xl grid-cols-1 items-start gap-4 md:grid-cols-[16rem_minmax(0,36rem)_auto]"
-                        >
-                          {index > 0 && (
-                            <Divider className="col-span-full md:hidden" />
-                          )}
-                          <div className="flex flex-col">
-                            <div className={cx({ 'md:hidden': index !== 0 })}>
-                              <Label
-                                htmlFor={`enterprise-name-${editingProject.id}-${index}`}
-                              >
-                                Name of enterprise
-                              </Label>
-                            </div>
-                            <div className="flex items-center">
-                              <div className="w-full min-w-0">
-                                <SimpleInput
-                                  id={`enterprise-name-${editingProject.id}-${index}`}
-                                  label=""
-                                  type="text"
-                                  value={entry.name}
-                                  onChange={(
-                                    event: ChangeEvent<HTMLInputElement>,
-                                  ) =>
-                                    updateEnterprise(
-                                      index,
-                                      'name',
-                                      event.target.value,
-                                    )
-                                  }
-                                />
+                  {renderApplicableQuestion('enterprises_not_applicable')}
+                  {!summaryData.enterprises_not_applicable && (
+                    <>
+                      <Divider className="my-5" />
+                      <div className="flex flex-col">
+                        <div className="flex flex-col gap-y-4">
+                          {summaryData.enterprises.map((entry, index) => (
+                            <div
+                              key={index}
+                              className="grid max-w-5xl grid-cols-1 items-start gap-4 md:grid-cols-[16rem_minmax(0,36rem)_auto]"
+                            >
+                              {index > 0 && (
+                                <Divider className="col-span-full md:hidden" />
+                              )}
+                              <div className="flex flex-col">
+                                <div
+                                  className={cx({ 'md:hidden': index !== 0 })}
+                                >
+                                  <Label
+                                    htmlFor={`enterprise-name-${editingProject.id}-${index}`}
+                                  >
+                                    Name of enterprise
+                                  </Label>
+                                </div>
+                                <div className="flex items-center">
+                                  <div className="w-full min-w-0">
+                                    <SimpleInput
+                                      id={`enterprise-name-${editingProject.id}-${index}`}
+                                      label=""
+                                      type="text"
+                                      value={entry.name}
+                                      onChange={(
+                                        event: ChangeEvent<HTMLInputElement>,
+                                      ) =>
+                                        updateEnterprise(
+                                          index,
+                                          'name',
+                                          event.target.value,
+                                        )
+                                      }
+                                    />
+                                  </div>
+                                  <div className="w-7 shrink-0">
+                                    <FieldErrorIndicator
+                                      errors={enterprisesErrors?.[index]}
+                                      field="name"
+                                    />
+                                  </div>
+                                </div>
                               </div>
-                              <div className="w-7 shrink-0">
-                                <FieldErrorIndicator
-                                  errors={enterprisesErrors?.[index]}
-                                  field="name"
-                                />
+                              <div className="flex flex-col">
+                                <div
+                                  className={cx({ 'md:hidden': index !== 0 })}
+                                >
+                                  <Label
+                                    htmlFor={`enterprise-address-${editingProject.id}-${index}`}
+                                  >
+                                    Address of enterprise
+                                  </Label>
+                                </div>
+                                <div className="flex items-center">
+                                  <div className="w-full min-w-0">
+                                    <TextareaAutosize
+                                      id={`enterprise-address-${editingProject.id}-${index}`}
+                                      className={`${textAreaClassname} min-h-24 w-full pb-2`}
+                                      minRows={3}
+                                      style={STYLE}
+                                      value={entry.address}
+                                      onChange={(
+                                        event: ChangeEvent<HTMLTextAreaElement>,
+                                      ) =>
+                                        updateEnterprise(
+                                          index,
+                                          'address',
+                                          event.target.value,
+                                        )
+                                      }
+                                    />
+                                  </div>
+                                  <div className="w-7 shrink-0">
+                                    <FieldErrorIndicator
+                                      errors={enterprisesErrors?.[index]}
+                                      field="address"
+                                    />
+                                  </div>
+                                </div>
                               </div>
-                            </div>
-                          </div>
-                          <div className="flex flex-col">
-                            <div className={cx({ 'md:hidden': index !== 0 })}>
-                              <Label
-                                htmlFor={`enterprise-address-${editingProject.id}-${index}`}
-                              >
-                                Address of enterprise
-                              </Label>
-                            </div>
-                            <div className="flex items-center">
-                              <div className="w-full min-w-0">
-                                <TextareaAutosize
-                                  id={`enterprise-address-${editingProject.id}-${index}`}
-                                  className={`${textAreaClassname} min-h-24 w-full pb-2`}
-                                  minRows={3}
-                                  style={STYLE}
-                                  value={entry.address}
-                                  onChange={(
-                                    event: ChangeEvent<HTMLTextAreaElement>,
-                                  ) =>
-                                    updateEnterprise(
-                                      index,
-                                      'address',
-                                      event.target.value,
-                                    )
-                                  }
-                                />
-                              </div>
-                              <div className="w-7 shrink-0">
-                                <FieldErrorIndicator
-                                  errors={enterprisesErrors?.[index]}
-                                  field="address"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                          <IconButton
-                            aria-label="Remove enterprise"
-                            className="self-end justify-self-start md:mb-7"
-                            onClick={() => {
-                              updateSummaryData((projectData) => ({
-                                ...projectData,
-                                enterprises: projectData.enterprises.filter(
-                                  (_, entryIndex) => entryIndex !== index,
-                                ),
-                              }))
+                              <IconButton
+                                aria-label="Remove enterprise"
+                                className="self-end justify-self-start md:mb-7"
+                                onClick={() => {
+                                  updateSummaryData((projectData) => ({
+                                    ...projectData,
+                                    enterprises: projectData.enterprises.filter(
+                                      (_, entryIndex) => entryIndex !== index,
+                                    ),
+                                  }))
 
-                              updateErrors('enterprises', index)
-                            }}
-                          >
-                            <IoTrash className="fill-gray-400" size={18} />
-                          </IconButton>
+                                  updateErrors('enterprises', index)
+                                }}
+                              >
+                                <IoTrash className="fill-gray-400" size={18} />
+                              </IconButton>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                    <SubmitButton
-                      title="Add enterprise"
-                      onSubmit={() =>
-                        updateSummaryData((projectData) => ({
-                          ...projectData,
-                          enterprises: [
-                            ...projectData.enterprises,
-                            createEnterprise(),
-                          ],
-                        }))
-                      }
-                      className="mr-auto mt-4 h-8"
-                    />
-                  </div>
+                        <SubmitButton
+                          title="Add enterprise"
+                          onSubmit={() =>
+                            updateSummaryData((projectData) => ({
+                              ...projectData,
+                              enterprises: [
+                                ...projectData.enterprises,
+                                createEnterprise(),
+                              ],
+                            }))
+                          }
+                          className="mr-auto mt-4 h-8"
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -1110,163 +1187,177 @@ const PCRSummaryOfKeyData = ({ mode = 'add' }: { mode?: string }) => {
                   {getTabErrors('equipments').length > 0 && (
                     <ErrorsList errors={getTabErrors('equipments')} />
                   )}
-                  <div className="flex flex-col">
-                    <SubSectionTitle className="!mb-3">
-                      Fate of ODS-BASED PRODUCTION EQUIPMENT - List of equipment
-                      rendered unusable (baseline)
-                    </SubSectionTitle>
-                    <div className="flex flex-col gap-y-4">
-                      {summaryData.equipments.map((entry, index) => (
-                        <div
-                          key={index}
-                          className="grid max-w-[84rem] grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-[16rem_22rem_16rem_14rem_auto]"
-                        >
-                          {index > 0 && (
-                            <Divider className="col-span-full xl:hidden" />
-                          )}
-                          <div className="w-full">
-                            <div className={cx({ 'xl:hidden': index !== 0 })}>
-                              <Label
-                                htmlFor={`equipment-name-${editingProject.id}-${index}`}
-                              >
-                                Name of equipment
-                              </Label>
-                            </div>
-                            <div className="flex items-center">
+                  {renderApplicableQuestion('equipments_not_applicable')}
+                  {!summaryData.equipments_not_applicable && (
+                    <>
+                      <Divider className="my-5" />
+                      <div className="flex flex-col">
+                        <SubSectionTitle className="!mb-3">
+                          Fate of ODS-BASED PRODUCTION EQUIPMENT - List of
+                          equipment rendered unusable (baseline)
+                        </SubSectionTitle>
+                        <div className="flex flex-col gap-y-4">
+                          {summaryData.equipments.map((entry, index) => (
+                            <div
+                              key={index}
+                              className="grid max-w-[84rem] grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-[16rem_22rem_16rem_14rem_auto]"
+                            >
+                              {index > 0 && (
+                                <Divider className="col-span-full xl:hidden" />
+                              )}
                               <div className="w-full">
-                                <SimpleInput
-                                  id={`equipment-name-${editingProject.id}-${index}`}
-                                  label=""
-                                  type="text"
-                                  value={entry.name}
-                                  onChange={(
-                                    event: ChangeEvent<HTMLInputElement>,
-                                  ) =>
-                                    updateEquipment(
-                                      index,
-                                      'name',
-                                      event.target.value,
-                                    )
-                                  }
-                                />
+                                <div
+                                  className={cx({ 'xl:hidden': index !== 0 })}
+                                >
+                                  <Label
+                                    htmlFor={`equipment-name-${editingProject.id}-${index}`}
+                                  >
+                                    Name of equipment
+                                  </Label>
+                                </div>
+                                <div className="flex items-center">
+                                  <div className="w-full">
+                                    <SimpleInput
+                                      id={`equipment-name-${editingProject.id}-${index}`}
+                                      label=""
+                                      type="text"
+                                      value={entry.name}
+                                      onChange={(
+                                        event: ChangeEvent<HTMLInputElement>,
+                                      ) =>
+                                        updateEquipment(
+                                          index,
+                                          'name',
+                                          event.target.value,
+                                        )
+                                      }
+                                    />
+                                  </div>
+                                  <div className="w-7 shrink-0">
+                                    <FieldErrorIndicator
+                                      errors={equipmentsErrors?.[index]}
+                                      field="name"
+                                    />
+                                  </div>
+                                </div>
                               </div>
-                              <div className="w-7 shrink-0">
-                                <FieldErrorIndicator
-                                  errors={equipmentsErrors?.[index]}
-                                  field="name"
-                                />
+                              <div className="w-full">
+                                <div
+                                  className={cx({ 'xl:hidden': index !== 0 })}
+                                >
+                                  <Label
+                                    htmlFor={`equipment-description-${editingProject.id}-${index}`}
+                                  >
+                                    Description
+                                  </Label>
+                                </div>
+                                <div className="flex items-center">
+                                  <TextareaAutosize
+                                    id={`equipment-description-${editingProject.id}-${index}`}
+                                    className={`${textAreaClassname} min-h-10 w-full pb-2`}
+                                    minRows={1}
+                                    style={STYLE}
+                                    value={entry.description}
+                                    onChange={(
+                                      event: ChangeEvent<HTMLTextAreaElement>,
+                                    ) =>
+                                      updateEquipment(
+                                        index,
+                                        'description',
+                                        event.target.value,
+                                      )
+                                    }
+                                  />
+                                  <div className="w-7 shrink-0">
+                                    <FieldErrorIndicator
+                                      errors={equipmentsErrors?.[index]}
+                                      field="description"
+                                    />
+                                  </div>
+                                </div>
                               </div>
-                            </div>
-                          </div>
-                          <div className="w-full">
-                            <div className={cx({ 'xl:hidden': index !== 0 })}>
-                              <Label
-                                htmlFor={`equipment-description-${editingProject.id}-${index}`}
-                              >
-                                Description
-                              </Label>
-                            </div>
-                            <div className="flex items-center">
-                              <TextareaAutosize
-                                id={`equipment-description-${editingProject.id}-${index}`}
-                                className={`${textAreaClassname} min-h-10 w-full pb-2`}
-                                minRows={1}
-                                style={STYLE}
-                                value={entry.description}
-                                onChange={(
-                                  event: ChangeEvent<HTMLTextAreaElement>,
-                                ) =>
-                                  updateEquipment(
-                                    index,
-                                    'description',
-                                    event.target.value,
-                                  )
+                              <DisposalTypeSelect
+                                id={`equipment-disposal_type-${editingProject.id}-${index}`}
+                                label="Disposal type"
+                                labelClassName={cx({
+                                  'xl:hidden': index !== 0,
+                                })}
+                                options={disposalTypeOptions}
+                                value={entry.disposal_type}
+                                onChange={(value) =>
+                                  updateEquipment(index, 'disposal_type', value)
                                 }
+                                errors={equipmentsErrors?.[index]}
                               />
-                              <div className="w-7 shrink-0">
-                                <FieldErrorIndicator
-                                  errors={equipmentsErrors?.[index]}
-                                  field="description"
-                                />
+                              <div className="w-full">
+                                <div
+                                  className={cx({ 'xl:hidden': index !== 0 })}
+                                >
+                                  <Label
+                                    htmlFor={`equipment-disposal_date-${editingProject.id}-${index}`}
+                                  >
+                                    Date of disposal
+                                  </Label>
+                                </div>
+                                <div className="flex items-center">
+                                  <DateInput
+                                    id={`equipment-disposal_date-${editingProject.id}-${index}`}
+                                    className="!m-0 w-full flex-1"
+                                    value={entry.disposal_date}
+                                    formatValue={(value) =>
+                                      dayjs(value).format('DD/MM/YYYY')
+                                    }
+                                    onChange={(event) =>
+                                      updateEquipment(
+                                        index,
+                                        'disposal_date',
+                                        event.target.value,
+                                      )
+                                    }
+                                  />
+                                  <div className="w-7 shrink-0">
+                                    <FieldErrorIndicator
+                                      errors={equipmentsErrors?.[index]}
+                                      field="disposal_date"
+                                    />
+                                  </div>
+                                </div>
                               </div>
-                            </div>
-                          </div>
-                          <DisposalTypeSelect
-                            id={`equipment-disposal_type-${editingProject.id}-${index}`}
-                            label="Disposal type"
-                            labelClassName={cx({ 'xl:hidden': index !== 0 })}
-                            options={disposalTypeOptions}
-                            value={entry.disposal_type}
-                            onChange={(value) =>
-                              updateEquipment(index, 'disposal_type', value)
-                            }
-                            errors={equipmentsErrors?.[index]}
-                          />
-                          <div className="w-full">
-                            <div className={cx({ 'xl:hidden': index !== 0 })}>
-                              <Label
-                                htmlFor={`equipment-disposal_date-${editingProject.id}-${index}`}
-                              >
-                                Date of disposal
-                              </Label>
-                            </div>
-                            <div className="flex items-center">
-                              <DateInput
-                                id={`equipment-disposal_date-${editingProject.id}-${index}`}
-                                className="!m-0 w-full flex-1"
-                                value={entry.disposal_date}
-                                formatValue={(value) =>
-                                  dayjs(value).format('DD/MM/YYYY')
-                                }
-                                onChange={(event) =>
-                                  updateEquipment(
-                                    index,
-                                    'disposal_date',
-                                    event.target.value,
-                                  )
-                                }
-                              />
-                              <div className="w-7 shrink-0">
-                                <FieldErrorIndicator
-                                  errors={equipmentsErrors?.[index]}
-                                  field="disposal_date"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                          <IconButton
-                            aria-label="Remove equipment"
-                            className="justify-self-start xl:self-end"
-                            onClick={() => {
-                              updateSummaryData((projectData) => ({
-                                ...projectData,
-                                equipments: projectData.equipments.filter(
-                                  (_, entryIndex) => entryIndex !== index,
-                                ),
-                              }))
+                              <IconButton
+                                aria-label="Remove equipment"
+                                className="justify-self-start xl:self-end"
+                                onClick={() => {
+                                  updateSummaryData((projectData) => ({
+                                    ...projectData,
+                                    equipments: projectData.equipments.filter(
+                                      (_, entryIndex) => entryIndex !== index,
+                                    ),
+                                  }))
 
-                              updateErrors('equipments', index)
-                            }}
-                          >
-                            <IoTrash className="fill-gray-400" size={18} />
-                          </IconButton>
+                                  updateErrors('equipments', index)
+                                }}
+                              >
+                                <IoTrash className="fill-gray-400" size={18} />
+                              </IconButton>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                    <SubmitButton
-                      title="Add equipment"
-                      onSubmit={() =>
-                        updateSummaryData((projectData) => ({
-                          ...projectData,
-                          equipments: [
-                            ...projectData.equipments,
-                            createEquipment(),
-                          ],
-                        }))
-                      }
-                      className="mr-auto mt-4 h-8"
-                    />
-                  </div>
+                        <SubmitButton
+                          title="Add equipment"
+                          onSubmit={() =>
+                            updateSummaryData((projectData) => ({
+                              ...projectData,
+                              equipments: [
+                                ...projectData.equipments,
+                                createEquipment(),
+                              ],
+                            }))
+                          }
+                          className="mr-auto mt-4 h-8"
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>

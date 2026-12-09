@@ -91,6 +91,14 @@ def _name(obj):
     return obj.name if obj else None
 
 
+def _not_applicable_row(project, columns):
+    """
+    The row of a project with a summary of key data list marked as N/A, with
+    "N/A" in the columns after the project number.
+    """
+    return [project.code] + ["N/A"] * columns
+
+
 def _project_funds_approved(project) -> Decimal:
     # Imported here: when the inventory report module is the first one imported,
     # there is a circular import between the API serializers and views
@@ -306,6 +314,7 @@ class PCRDocumentBuilder:
                         pcr.project_goal_achieved_explanation,
                     ),
                     ("Completion report done by", pcr.completed_by),
+                    ("Date", pcr.completed_by_date),
                 ],
             ),
         ]
@@ -496,10 +505,12 @@ class PCRDocumentBuilder:
         equipments = []
         for project in self.projects:
             pcr_project = self.pcr_projects.get(project.id)
-            planned_completion = (
-                pcr_project.planned_date_of_completion if pcr_project else None
+            planned_completion = project.date_completion
+            actual_completion = (
+                pcr_project.actual_date_of_completion
+                if pcr_project
+                else _project_actual_completion(project)
             )
-            actual_completion = _project_actual_completion(project)
             planned_duration = months_between(project.date_approved, planned_completion)
             actual_duration = months_between(project.date_approved, actual_completion)
             delay = (
@@ -526,26 +537,37 @@ class PCRDocumentBuilder:
             )
             if not pcr_project:
                 continue
-            for technology in pcr_project.alternative_technologies.all():
-                alternative_technologies.append(
-                    [
-                        project.code,
-                        _name(technology.substance_from),
-                        _name(technology.substance_to),
-                    ]
-                )
-            for enterprise in pcr_project.enterprises.all():
-                enterprises.append([project.code, enterprise.name, enterprise.address])
-            for equipment in pcr_project.equipments.all():
-                equipments.append(
-                    [
-                        project.code,
-                        equipment.name,
-                        equipment.description,
-                        DISPOSAL_TYPES.get(equipment.disposal_type),
-                        equipment.disposal_date,
-                    ]
-                )
+            if pcr_project.alternative_technologies_not_applicable:
+                alternative_technologies.append(_not_applicable_row(project, 2))
+            else:
+                for technology in pcr_project.alternative_technologies.all():
+                    alternative_technologies.append(
+                        [
+                            project.code,
+                            _name(technology.substance_from),
+                            _name(technology.substance_to),
+                        ]
+                    )
+            if pcr_project.enterprises_not_applicable:
+                enterprises.append(_not_applicable_row(project, 2))
+            else:
+                for enterprise in pcr_project.enterprises.all():
+                    enterprises.append(
+                        [project.code, enterprise.name, enterprise.address]
+                    )
+            if pcr_project.equipments_not_applicable:
+                equipments.append(_not_applicable_row(project, 4))
+            else:
+                for equipment in pcr_project.equipments.all():
+                    equipments.append(
+                        [
+                            project.code,
+                            equipment.name,
+                            equipment.description,
+                            DISPOSAL_TYPES.get(equipment.disposal_type),
+                            equipment.disposal_date,
+                        ]
+                    )
 
         return [
             Table(

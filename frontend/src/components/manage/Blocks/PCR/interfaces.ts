@@ -53,6 +53,7 @@ export interface PCRDefaultData {
   phase_out_co2_eq_t_approved: string | null
   total_number_of_enterprises: string | null
   impact_indicators: PCRImpactIndicatorType[]
+  last_tranche_warning: PCRLastTrancheWarningType | null
 }
 
 type AdditionalCommentType = { entity: string; comment: string }
@@ -79,6 +80,7 @@ export interface PCROverviewData {
   rating_explanation: string
   additional_comments: AdditionalCommentType[]
   completed_by: string
+  completed_by_date: string
 }
 
 export type Activity = {
@@ -113,9 +115,12 @@ export interface PCREquipmentType {
 export interface PCRSummaryOfKeyDataType {
   project_id: number
   funds_disbursed: string
-  planned_date_of_completion: string
+  actual_date_of_completion: string
+  alternative_technologies_not_applicable: boolean
   alternative_technologies: PCRAlternativeTechnologyType[]
+  enterprises_not_applicable: boolean
   enterprises: PCREnterpriseType[]
+  equipments_not_applicable: boolean
   equipments: PCREquipmentType[]
   hasSavedData?: boolean
 }
@@ -123,9 +128,12 @@ export interface PCRSummaryOfKeyDataType {
 export type PCRProjectResponse = {
   project_id: number
   funds_disbursed?: string | null
-  planned_date_of_completion?: string | null
+  actual_date_of_completion?: string | null
+  alternative_technologies_not_applicable?: boolean
   alternative_technologies?: PCRAlternativeTechnologyType[]
+  enterprises_not_applicable?: boolean
   enterprises?: PCREnterpriseType[]
+  equipments_not_applicable?: boolean
   equipments?: PCREquipmentType[]
 }
 
@@ -150,6 +158,7 @@ export type PCRResponse = {
   rating_explanation: string
   additional_comments: { entity: string; comment: string }[]
   completed_by: string
+  completed_by_date: string | null
   pcr_projects: PCRProjectResponse[]
   overall_assessment_highlights: (Activity & { agency_id: number })[]
   delay_causes: {
@@ -345,8 +354,8 @@ export type PCRLastTrancheType = {
   missing_indicators: { field: string; label: string }[]
 }
 
-export type PCRLastTrancheErrorType = {
-  error: string
+export type PCRLastTrancheWarningType = {
+  warning: string
   last_tranche_projects: PCRLastTrancheType[]
 }
 

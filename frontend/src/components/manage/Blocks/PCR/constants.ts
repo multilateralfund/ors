@@ -73,8 +73,9 @@ export const pcrFieldsMapping: { [key: string]: string } = {
   entity: 'Entity user inputting the comment on behalf',
   comment: 'Comment',
   completed_by: 'Completion report done by',
+  completed_by_date: 'Date',
   funds_disbursed: 'Funds disbursed',
-  planned_date_of_completion: 'Planned date of completion',
+  actual_date_of_completion: 'Actual date of completion',
   substance_from: 'Substance converted from',
   substance_to: 'Substance converted to',
   address: 'Address of enterprise',
@@ -84,6 +85,10 @@ export const pcrFieldsMapping: { [key: string]: string } = {
   planned_output: 'Planned output(s)',
   actual_activity_output: 'Actual output(s)',
   additional_remarks: 'Additional remarks, if applicable',
+  alternative_technologies_not_applicable:
+    'Is the alternative technology applicable to this project?',
+  enterprises_not_applicable: 'Are enterprises applicable to this project?',
+  equipments_not_applicable: 'Is equipment applicable to this project?',
   delay_clusters: 'Delay cluster',
   root_causes_of_delay: 'Root cause of delay',
   root_cause_id: 'Root cause',
@@ -200,6 +205,7 @@ export const initialOverviewData = {
   rating_explanation: '',
   additional_comments: [],
   completed_by: '',
+  completed_by_date: '',
 }
 
 export const initialActivitiesData = {
@@ -244,12 +250,19 @@ export const overviewRequiredFields = [
   'rating_explanation_other',
   'rating_explanation',
   'completed_by',
+  'completed_by_date',
 ] as const
 
 export const summaryOfKeyDataRowFields = {
   alternative_technologies: ['substance_from', 'substance_to'],
   enterprises: ['name', 'address'],
   equipments: ['name', 'description', 'disposal_type', 'disposal_date'],
+} as const
+
+export const summaryOfKeyDataNotApplicableFields = {
+  alternative_technologies: 'alternative_technologies_not_applicable',
+  enterprises: 'enterprises_not_applicable',
+  equipments: 'equipments_not_applicable',
 } as const
 
 export const borderedValueClassname =

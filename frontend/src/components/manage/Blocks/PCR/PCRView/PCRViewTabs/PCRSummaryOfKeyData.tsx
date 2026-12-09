@@ -12,6 +12,7 @@ import {
   ProjectSummary,
   EntryIndex,
   NoDataReported,
+  booleanDetailItem,
   detailItem,
   dateDetailItem,
   numberDetailItem,
@@ -20,9 +21,18 @@ import {
   cloneSummaryData,
   getSummaryTableColumnDefs,
 } from '../../PCRSubmission/PCRSummaryOfKeyData'
-import { disposalTypeOptions, substanceValueClassname } from '../../constants'
+import {
+  disposalTypeOptions,
+  pcrFieldsMapping,
+  substanceValueClassname,
+  summaryOfKeyDataNotApplicableFields,
+} from '../../constants'
 import { PCRResponse, PCRSummaryOfKeyDataType } from '../../interfaces'
-import { getComputedFields, getValueToDisplay } from '../../utils'
+import {
+  getComputedFields,
+  getValueClassName,
+  getValueToDisplay,
+} from '../../utils'
 import { ProjectType } from '@ors/types/api_projects'
 
 import { ColDef, ICellRendererParams } from 'ag-grid-community'
@@ -30,6 +40,7 @@ import { HiArrowLongRight } from 'react-icons/hi2'
 import { TfiClose } from 'react-icons/tfi'
 import { FiEye } from 'react-icons/fi'
 import dayjs from 'dayjs'
+import cx from 'classnames'
 import {
   Dialog,
   DialogTitle,
@@ -52,10 +63,13 @@ import {
 const createSummaryData = (projectId: number): PCRSummaryOfKeyDataType => ({
   project_id: projectId,
   funds_disbursed: '',
-  planned_date_of_completion: '',
+  actual_date_of_completion: '',
   alternative_technologies: [],
+  alternative_technologies_not_applicable: false,
   enterprises: [],
+  enterprises_not_applicable: false,
   equipments: [],
+  equipments_not_applicable: false,
 })
 
 const PCRSummaryOfKeyData = () => {
@@ -100,6 +114,26 @@ const PCRSummaryOfKeyData = () => {
     setCurrentTab(0)
   }, [])
 
+  // Same as the SDGs: the answer, then the rows or "not applicable"
+  const renderApplicableAnswer = (
+    field: (typeof summaryOfKeyDataNotApplicableFields)[keyof typeof summaryOfKeyDataNotApplicableFields],
+  ) => {
+    const isApplicable = !summaryData?.[field]
+
+    return (
+      <>
+        {booleanDetailItem(pcrFieldsMapping[field], isApplicable, {
+          labelClassname: 'text-lg text-primary font-semibold',
+          valueClassname: cx(
+            'rounded-full',
+            getValueClassName(isApplicable ? 'Yes' : 'No'),
+          ),
+        })}
+        <Divider className="my-5" />
+      </>
+    )
+  }
+
   const summaryTableColumnDefs = useMemo<ColDef<ProjectType>[]>(
     () => [
       {
@@ -125,9 +159,9 @@ const PCRSummaryOfKeyData = () => {
           </div>
         ),
       },
-      ...getSummaryTableColumnDefs(),
+      ...getSummaryTableColumnDefs(pcr.pcr_projects),
     ],
-    [openDialog],
+    [openDialog, pcr.pcr_projects],
   )
 
   const computedFields = useMemo(
@@ -251,11 +285,11 @@ const PCRSummaryOfKeyData = () => {
                     )}
                     {dateDetailItem(
                       'Planned date of completion',
-                      (summaryData.planned_date_of_completion as string) ?? '',
+                      (crtProject.planned_date_of_completion as string) ?? '',
                     )}
                     {dateDetailItem(
                       'Actual date of completion',
-                      (crtProject.actual_date_of_completion as string) ?? '',
+                      (summaryData.actual_date_of_completion as string) ?? '',
                     )}
                     {numberDetailItem(
                       'Planned duration (months)',
@@ -278,161 +312,186 @@ const PCRSummaryOfKeyData = () => {
 
               {currentTab === 1 && (
                 <div className="flex flex-col">
-                  {summaryData.alternative_technologies.length > 0 ? (
-                    <div className="flex flex-col gap-y-4">
-                      <div className="hidden grid-cols-2 gap-x-7 sm:grid">
-                        <Label className="pl-4">Substance converted from</Label>
-                        <Label>Substance converted to</Label>
-                      </div>
-                      {summaryData.alternative_technologies.map(
-                        (entry, index) => {
-                          const substanceFromValue = getValueToDisplay(
-                            substanceOptions,
-                            entry.substance_from,
-                          )
-                          const substanceToValue = getValueToDisplay(
-                            substanceOptions,
-                            entry.substance_to,
-                          )
-
-                          return (
-                            <div
-                              key={index}
-                              className="grid grid-cols-1 gap-x-7 gap-y-4 rounded-lg border border-solid border-[#D8DADE] px-4 py-3 sm:grid-cols-2"
-                            >
-                              <div className="flex min-w-0 items-center justify-between gap-2 sm:items-start">
-                                {detailItem(
-                                  'Substance converted from',
-                                  substanceFromValue,
-                                  substanceValueClassname,
-                                )}
-                                <HiArrowLongRight
-                                  size={40}
-                                  className="shrink-0 text-secondary sm:-mt-1.5"
-                                />
-                              </div>
-                              {detailItem(
-                                'Substance converted to',
-                                substanceToValue,
-                                substanceValueClassname,
-                              )}
-                            </div>
-                          )
-                        },
-                      )}
-                    </div>
+                  {renderApplicableAnswer(
+                    'alternative_technologies_not_applicable',
+                  )}
+                  {summaryData.alternative_technologies_not_applicable ? (
+                    <NoDataReported text="Not applicable to this project." />
                   ) : (
-                    <NoDataReported text="No data reported." />
+                    <>
+                      {summaryData.alternative_technologies.length > 0 ? (
+                        <div className="flex flex-col gap-y-4">
+                          <div className="hidden grid-cols-2 gap-x-7 sm:grid">
+                            <Label className="pl-4">
+                              Substance converted from
+                            </Label>
+                            <Label>Substance converted to</Label>
+                          </div>
+                          {summaryData.alternative_technologies.map(
+                            (entry, index) => {
+                              const substanceFromValue = getValueToDisplay(
+                                substanceOptions,
+                                entry.substance_from,
+                              )
+                              const substanceToValue = getValueToDisplay(
+                                substanceOptions,
+                                entry.substance_to,
+                              )
+
+                              return (
+                                <div
+                                  key={index}
+                                  className="grid grid-cols-1 gap-x-7 gap-y-4 rounded-lg border border-solid border-[#D8DADE] px-4 py-3 sm:grid-cols-2"
+                                >
+                                  <div className="flex min-w-0 items-center justify-between gap-2 sm:items-start">
+                                    {detailItem(
+                                      'Substance converted from',
+                                      substanceFromValue,
+                                      substanceValueClassname,
+                                    )}
+                                    <HiArrowLongRight
+                                      size={40}
+                                      className="shrink-0 text-secondary sm:-mt-1.5"
+                                    />
+                                  </div>
+                                  {detailItem(
+                                    'Substance converted to',
+                                    substanceToValue,
+                                    substanceValueClassname,
+                                  )}
+                                </div>
+                              )
+                            },
+                          )}
+                        </div>
+                      ) : (
+                        <NoDataReported text="No data reported." />
+                      )}
+                    </>
                   )}
                 </div>
               )}
 
               {currentTab === 2 && (
                 <div className="flex flex-col">
-                  {summaryData.enterprises.length > 0 ? (
-                    <TableContainer
-                      component={Paper}
-                      className="PcrViewTableContainer max-h-[400px] w-0 min-w-full"
-                    >
-                      <Table
-                        stickyHeader
-                        className="PcrViewTable !min-w-[600px]"
-                      >
-                        <TableHead>
-                          <TableRow>
-                            <TableCell>#</TableCell>
-                            <TableCell className="NameColumn">
-                              Name of enterprise
-                            </TableCell>
-                            <TableCell>Address of enterprise</TableCell>
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {summaryData.enterprises.map((row, index) => (
-                            <TableRow>
-                              <TableCell>
-                                <EntryIndex index={index} />
-                              </TableCell>
-
-                              <TableCell className="NameColumn w-1/2">
-                                {row.name || '-'}
-                              </TableCell>
-
-                              <TableCell className="w-1/2">
-                                {row.address || '-'}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </TableContainer>
+                  {renderApplicableAnswer('enterprises_not_applicable')}
+                  {summaryData.enterprises_not_applicable ? (
+                    <NoDataReported text="Not applicable to this project." />
                   ) : (
-                    <NoDataReported text="No data reported." />
+                    <>
+                      {summaryData.enterprises.length > 0 ? (
+                        <TableContainer
+                          component={Paper}
+                          className="PcrViewTableContainer max-h-[400px] w-0 min-w-full"
+                        >
+                          <Table
+                            stickyHeader
+                            className="PcrViewTable !min-w-[600px]"
+                          >
+                            <TableHead>
+                              <TableRow>
+                                <TableCell>#</TableCell>
+                                <TableCell className="NameColumn">
+                                  Name of enterprise
+                                </TableCell>
+                                <TableCell>Address of enterprise</TableCell>
+                              </TableRow>
+                            </TableHead>
+                            <TableBody>
+                              {summaryData.enterprises.map((row, index) => (
+                                <TableRow>
+                                  <TableCell>
+                                    <EntryIndex index={index} />
+                                  </TableCell>
+
+                                  <TableCell className="NameColumn w-1/2">
+                                    {row.name || '-'}
+                                  </TableCell>
+
+                                  <TableCell className="w-1/2">
+                                    {row.address || '-'}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </TableContainer>
+                      ) : (
+                        <NoDataReported text="No data reported." />
+                      )}
+                    </>
                   )}
                 </div>
               )}
 
               {currentTab === 3 && (
                 <div className="flex flex-col">
-                  <SubSectionTitle className="!mb-4">
-                    Fate of ODS-BASED PRODUCTION EQUIPMENT - List of equipment
-                    rendered unusable (baseline)
-                  </SubSectionTitle>
-                  {summaryData.equipments.length > 0 ? (
-                    <TableContainer
-                      component={Paper}
-                      className="PcrViewTableContainer max-h-[400px] w-0 min-w-full"
-                    >
-                      <Table
-                        stickyHeader
-                        className="PcrViewTable !min-w-[800px]"
-                      >
-                        <TableHead>
-                          <TableRow>
-                            <TableCell>#</TableCell>
-                            <TableCell className="NameColumn">
-                              Name of equipment
-                            </TableCell>
-                            <TableCell>Description</TableCell>
-                            <TableCell>Disposal type</TableCell>
-                            <TableCell>Date of disposal</TableCell>
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {summaryData.equipments.map((row, index) => {
-                            const disposalType = getValueToDisplay(
-                              disposalTypeOptions,
-                              row.disposal_type,
-                            )
-                            const disposalDate =
-                              row.disposal_date &&
-                              dayjs(row.disposal_date).format('DD/MM/YYYY')
-
-                            return (
-                              <TableRow>
-                                <TableCell>
-                                  <EntryIndex index={index} />
-                                </TableCell>
-                                <TableCell className="NameColumn w-1/4">
-                                  {row.name || '-'}
-                                </TableCell>
-                                <TableCell className="w-1/4">
-                                  {row.description || '-'}
-                                </TableCell>
-                                <TableCell className="w-1/4">
-                                  {disposalType || '-'}
-                                </TableCell>
-                                <TableCell className="w-1/4">
-                                  {disposalDate || '-'}
-                                </TableCell>
-                              </TableRow>
-                            )
-                          })}
-                        </TableBody>
-                      </Table>
-                    </TableContainer>
+                  {renderApplicableAnswer('equipments_not_applicable')}
+                  {summaryData.equipments_not_applicable ? (
+                    <NoDataReported text="Not applicable to this project." />
                   ) : (
-                    <NoDataReported text="No data reported." />
+                    <>
+                      <SubSectionTitle className="!mb-4">
+                        Fate of ODS-BASED PRODUCTION EQUIPMENT - List of
+                        equipment rendered unusable (baseline)
+                      </SubSectionTitle>
+                      {summaryData.equipments.length > 0 ? (
+                        <TableContainer
+                          component={Paper}
+                          className="PcrViewTableContainer max-h-[400px] w-0 min-w-full"
+                        >
+                          <Table
+                            stickyHeader
+                            className="PcrViewTable !min-w-[800px]"
+                          >
+                            <TableHead>
+                              <TableRow>
+                                <TableCell>#</TableCell>
+                                <TableCell className="NameColumn">
+                                  Name of equipment
+                                </TableCell>
+                                <TableCell>Description</TableCell>
+                                <TableCell>Disposal type</TableCell>
+                                <TableCell>Date of disposal</TableCell>
+                              </TableRow>
+                            </TableHead>
+                            <TableBody>
+                              {summaryData.equipments.map((row, index) => {
+                                const disposalType = getValueToDisplay(
+                                  disposalTypeOptions,
+                                  row.disposal_type,
+                                )
+                                const disposalDate =
+                                  row.disposal_date &&
+                                  dayjs(row.disposal_date).format('DD/MM/YYYY')
+
+                                return (
+                                  <TableRow>
+                                    <TableCell>
+                                      <EntryIndex index={index} />
+                                    </TableCell>
+                                    <TableCell className="NameColumn w-1/4">
+                                      {row.name || '-'}
+                                    </TableCell>
+                                    <TableCell className="w-1/4">
+                                      {row.description || '-'}
+                                    </TableCell>
+                                    <TableCell className="w-1/4">
+                                      {disposalType || '-'}
+                                    </TableCell>
+                                    <TableCell className="w-1/4">
+                                      {disposalDate || '-'}
+                                    </TableCell>
+                                  </TableRow>
+                                )
+                              })}
+                            </TableBody>
+                          </Table>
+                        </TableContainer>
+                      ) : (
+                        <NoDataReported text="No data reported." />
+                      )}
+                    </>
                   )}
                 </div>
               )}
