@@ -47,6 +47,8 @@ const logViews: { id: PCRLogViewType; label: string }[] = [
 const getLogStatusView = (logView: PCRLogViewType): PCRFiltersViewType =>
   logView === 'all' ? 'log' : logView
 
+const getLogStatusKey = (logView: PCRLogViewType) => `log_${logView}`
+
 const notStoredFilters = ['offset', 'limit', 'pcr_submitted']
 
 const getPcrSubmittedOpt = (view: PCRListingViewType) =>
@@ -145,7 +147,10 @@ const getInitialState = () => {
   const logFilters = keepViewPcrStatuses(
     isLogTab
       ? storedFilters
-      : { ...storedFilters, pcr_status: pcrStatuses.log ?? [] },
+      : {
+          ...storedFilters,
+          pcr_status: pcrStatuses[getLogStatusKey(logView)] ?? [],
+        },
     logStatusView,
   )
 
@@ -291,7 +296,7 @@ const PCRListingWrapper = () => {
   const handleChangeTab = (tab: number) => {
     const updatedPcrStatuses = {
       ...pcrStatuses,
-      [isLogTab ? 'log' : view]: filters.pcr_status ?? [],
+      [isLogTab ? getLogStatusKey(logView) : view]: filters.pcr_status ?? [],
     }
 
     setPcrStatuses(updatedPcrStatuses)
@@ -299,7 +304,10 @@ const PCRListingWrapper = () => {
 
     if (tab === LOG_TAB) {
       const viewFilters = keepViewPcrStatuses(
-        { ...filters, pcr_status: updatedPcrStatuses.log ?? [] },
+        {
+          ...filters,
+          pcr_status: updatedPcrStatuses[getLogStatusKey(logView)] ?? [],
+        },
         logStatusView,
       )
 
@@ -337,8 +345,20 @@ const PCRListingWrapper = () => {
 
   const handleChangeLogView = (value: PCRLogViewType) => {
     const crtStatusView = getLogStatusView(value)
-    const viewFilters = keepViewPcrStatuses(filters, crtStatusView)
 
+    const updatedPcrStatuses = {
+      ...pcrStatuses,
+      [getLogStatusKey(logView)]: filters.pcr_status ?? [],
+    }
+    const viewFilters = keepViewPcrStatuses(
+      {
+        ...filters,
+        pcr_status: updatedPcrStatuses[getLogStatusKey(value)] ?? [],
+      },
+      crtStatusView,
+    )
+
+    setPcrStatuses(updatedPcrStatuses)
     setLogView(value)
 
     handleFilterChange({ pcr_status: viewFilters.pcr_status })
