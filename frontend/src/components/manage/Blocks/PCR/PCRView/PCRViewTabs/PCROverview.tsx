@@ -140,10 +140,17 @@ const PCROverview = () => {
                 >
                   {detailItem(pcrFieldsMapping.entity, comment.entity)}
                   <Divider className="my-6" />
-                  {detailItem(pcrFieldsMapping.comment, comment.comment, {
-                    containerClassname: 'w-[85%]',
-                    valueClassname: '!text-black !font-normal !text-lg',
-                  })}
+                  {detailItem(
+                    pcrFieldsMapping.comment,
+                    comment.entity === 'Cooperating agency'
+                      ? comment.comment?.trim().replace(/\n\s*\n/g, '\n')
+                      : comment.comment?.trim(),
+                    {
+                      containerClassname: 'w-[85%]',
+                      valueClassname:
+                        'whitespace-pre-line !text-black !font-normal !text-lg',
+                    },
+                  )}
                 </div>
               ))}
             </div>

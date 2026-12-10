@@ -39,7 +39,7 @@ import {
   OptionsType,
 } from './interfaces'
 import { useGetPCRDefaults } from './hooks/useGetPCRDefaults'
-import { ProjectType } from '@ors/types/api_projects'
+import { PCRMetaProjectType, ProjectType } from '@ors/types/api_projects'
 import { ApiAgency } from '@ors/types/api_agencies'
 
 import cx from 'classnames'
@@ -443,6 +443,27 @@ export const getSectionAgencies = (agencies: ApiAgency[], sectionData: any) =>
         (entry) => find(agencies, (agency) => agency.id === entry.agency_id)!,
       )
     : []
+
+const getCooperatingAgencies = (metaproject?: PCRMetaProjectType | null) =>
+  uniq(
+    compact(
+      map(
+        filter(
+          metaproject?.projects,
+          ({ agency_id }) => agency_id !== metaproject?.lead_agency_id,
+        ),
+        'agency',
+      ),
+    ),
+  )
+
+export const getCooperatingAgenciesComment = (
+  metaproject?: PCRMetaProjectType | null,
+) =>
+  map(
+    getCooperatingAgencies(metaproject),
+    (agency) => `${agency}: \n\n\n`,
+  ).join('')
 
 const isSdgInPayload = (sdg: PCRSdgsData) =>
   sdg.goals.length > 0 || !sdg.sdg_applying

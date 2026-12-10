@@ -14,7 +14,7 @@ import {
   UserInfo,
   detailItem,
 } from '../PCRView/PCRViewTabs/ViewHelperComponents'
-import { getOtherOptionId } from '../utils'
+import { getCooperatingAgenciesComment, getOtherOptionId } from '../utils'
 import {
   pcrFieldsMapping,
   booleanFieldsOpts,
@@ -31,6 +31,7 @@ const PCROverview = () => {
   const additionalCommentsField = 'additional_comments'
 
   const {
+    pcrMetaproject,
     PCRData,
     setPCRData,
     errors,
@@ -61,7 +62,10 @@ const PCROverview = () => {
   const onAddAdditionalComment = (entity: string) => {
     const additionalComment = retrieveRemovedEntry(`comment:${entity}`) ?? {
       entity,
-      comment: '',
+      comment:
+        entity === 'Cooperating agency'
+          ? getCooperatingAgenciesComment(pcrMetaproject.data)
+          : '',
     }
 
     setPCRData((prevData) => {
