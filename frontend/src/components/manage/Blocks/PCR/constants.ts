@@ -225,6 +225,8 @@ export const defaultSummaryOfKeyDataErrors = {
 export const requiredMessage = 'This field is required.'
 export const submitRequiredMessage = 'This field is required for submission.'
 export const notApprovedProjectMessage = 'Project is not approved yet.'
+export const sameSubstanceMessage =
+  'The substance converted to must be different from the substance converted from.'
 
 export const summaryOfKeyDataField = 'pcr_projects'
 export const delayField = 'delay_causes'

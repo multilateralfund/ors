@@ -17,6 +17,7 @@ import {
   supportingEvidencesField,
   submitRequiredMessage,
   notApprovedProjectMessage,
+  sameSubstanceMessage,
   pcrSectionPayloadKeys,
   pcrSectionDataKeys,
 } from './constants'
@@ -513,6 +514,24 @@ export const setRequiredError = (
     : errors
 }
 
+const setSameSubstanceError = (
+  errors: Record<string, any>,
+  row: Record<string, any>,
+) => {
+  const otherErrors = filter(
+    errors.substance_to,
+    (message) => message !== sameSubstanceMessage,
+  )
+  const substanceToErrors =
+    !!row.substance_from && row.substance_from === row.substance_to
+      ? [...otherErrors, sameSubstanceMessage]
+      : otherErrors
+
+  return isEmpty(substanceToErrors)
+    ? omit(errors, ['substance_to'])
+    : { ...errors, substance_to: substanceToErrors }
+}
+
 export const getSummaryOfKeyDataErrors = (
   project: PCRSummaryOfKeyDataType,
   prevErrors: Record<string, any> = {},
@@ -548,11 +567,15 @@ export const getSummaryOfKeyDataErrors = (
         : map(rows, (row, rowIndex) => {
             const prevRowErrors = prevErrors[section]?.[rowIndex]
 
-            return reduce(
+            const rowErrors = reduce(
               rowFields,
               (acc, field) => setRequiredError(acc, field, row[field]),
               isPlainObject(prevRowErrors) ? prevRowErrors : {},
             )
+
+            return crtSection === 'alternative_technologies'
+              ? setSameSubstanceError(rowErrors, row)
+              : rowErrors
           }),
     }
   })
@@ -851,7 +874,11 @@ const isMessageList = (value: unknown): value is string[] =>
 export const keepFormMessages = (errors: unknown): unknown => {
   if (Array.isArray(errors)) {
     return errors.every(isString)
-      ? errors.filter((message) => message === submitRequiredMessage)
+      ? errors.filter(
+          (message) =>
+            message === submitRequiredMessage ||
+            message === sameSubstanceMessage,
+        )
       : errors.map(keepFormMessages)
   }
 
