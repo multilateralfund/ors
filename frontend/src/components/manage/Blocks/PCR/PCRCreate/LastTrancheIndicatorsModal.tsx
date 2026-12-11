@@ -70,9 +70,7 @@ const LastTrancheIndicatorsModal = ({
         ))}
       </div>
       {question && (
-        <Typography className="mt-3 text-lg font-medium text-black">
-          {question}
-        </Typography>
+        <Typography className="mt-3 text-lg text-black">{question}</Typography>
       )}
       <div className="flex flex-wrap justify-end gap-3">
         {onContinue && (

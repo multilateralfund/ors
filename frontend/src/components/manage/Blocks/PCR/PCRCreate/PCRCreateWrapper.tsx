@@ -95,7 +95,7 @@ const PCRCreateWrapper = () => {
           title="Raise a PCR"
           message={lastTrancheWarning.warning}
           projects={lastTrancheWarning.last_tranche_projects}
-          question="Do you want to start the PCR anyway?"
+          question="Do you want to raise the PCR anyway?"
           continueLabel="Yes"
           closeLabel="No"
           onContinue={() => setIsWarningClosed(true)}
