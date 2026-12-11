@@ -492,7 +492,6 @@ const PCRForm = ({ mode }: { mode: string }) => {
 
   return (
     <>
-      {!!inlineMessage && <ProjectsInlineMessage />}
       <Tabs
         aria-label="pcr-form"
         className="sectionsTabs pcrTabs"
@@ -554,6 +553,7 @@ const PCRForm = ({ mode }: { mode: string }) => {
 
             return (
               <span key={id}>
+                {!!inlineMessage && <ProjectsInlineMessage />}
                 {title && (
                   <div className="mb-6">
                     {id === 'gender_mainstreaming' ? (

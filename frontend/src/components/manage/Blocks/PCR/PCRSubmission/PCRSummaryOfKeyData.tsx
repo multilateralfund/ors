@@ -271,6 +271,7 @@ const DisposalTypeSelect = ({
 export const getSummaryTableColumnDefs = (
   pcrProjects: {
     project_id: number
+    funds_disbursed?: string | null
     actual_date_of_completion?: string | null
   }[],
 ) => [
@@ -324,6 +325,16 @@ export const getSummaryTableColumnDefs = (
     minWidth: 105,
     valueGetter: (params: ValueGetterParams<ProjectType>) =>
       formatNumberProjectValue(params.data?.funds_approved, 0, 0),
+  },
+  {
+    headerName: 'Funds disbursed',
+    minWidth: 105,
+    valueGetter: (params: ValueGetterParams<ProjectType>) =>
+      formatNumberProjectValue(
+        find(pcrProjects, { project_id: params.data?.id })?.funds_disbursed,
+        0,
+        0,
+      ),
   },
   {
     headerName: 'ODP phase-out (Approved)',
