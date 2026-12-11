@@ -5,6 +5,13 @@ import { describe, expect, it, vi } from 'vitest'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
 import PCRSummaryOfKeyData from './PCRSummaryOfKeyData'
 
+vi.mock('@ors/store', () => ({
+  useStore: (selector: (state: any) => any) =>
+    selector({
+      inlineMessage: { inlineMessage: null, setInlineMessage: vi.fn() },
+    }),
+}))
+
 vi.mock('@ors/components/manage/Form/ViewTable', () => ({
   default: ({ columnDefs }: any) =>
     columnDefs[0].cellRenderer({
