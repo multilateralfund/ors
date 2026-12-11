@@ -324,7 +324,7 @@ export const getSummaryTableColumnDefs = (
     headerName: 'Funds approved',
     minWidth: 105,
     valueGetter: (params: ValueGetterParams<ProjectType>) =>
-      formatNumberProjectValue(params.data?.funds_approved, 0, 0),
+      formatNumberProjectValue(params.data?.funds_approved, 2, 2),
   },
   {
     headerName: 'Funds disbursed',
@@ -332,8 +332,8 @@ export const getSummaryTableColumnDefs = (
     valueGetter: (params: ValueGetterParams<ProjectType>) =>
       formatNumberProjectValue(
         find(pcrProjects, { project_id: params.data?.id })?.funds_disbursed,
-        0,
-        0,
+        2,
+        2,
       ),
   },
   {
