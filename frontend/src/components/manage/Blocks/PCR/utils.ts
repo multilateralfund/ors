@@ -871,6 +871,16 @@ export const getEnterpriseAddresses = (
 const isMessageList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.length > 0 && value.every(isString)
 
+export const getGeneralErrorMessage = (data: any): string | undefined => {
+  const message = data?.error ?? data?.detail ?? data?.non_field_errors
+
+  if (isString(message) && message) {
+    return message
+  }
+
+  return isMessageList(message) ? message.join(' ') : undefined
+}
+
 export const keepFormMessages = (errors: unknown): unknown => {
   if (Array.isArray(errors)) {
     return errors.every(isString)

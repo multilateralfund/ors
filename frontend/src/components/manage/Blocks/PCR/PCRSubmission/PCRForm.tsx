@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react'
 
+import ProjectsInlineMessage from '@ors/components/manage/Blocks/ProjectsListing/ProjectsCreate/ProjectsInlineMessage'
 import SectionErrorIndicator from '@ors/components/ui/SectionTab/SectionErrorIndicator'
 import {
   ErrorsList,
@@ -44,6 +45,7 @@ import {
   initialActivitiesData,
   submitRequiredMessage,
 } from '../constants'
+import { useStore } from '@ors/store'
 
 import { Tabs, Tab } from '@mui/material'
 import {
@@ -71,6 +73,16 @@ const PCRForm = ({ mode }: { mode: string }) => {
     setErrors,
     ratingOptions,
   } = useContext(PCRDataContext)
+
+  const { inlineMessage, setInlineMessage } = useStore(
+    (state) => state.inlineMessage,
+  )
+
+  useEffect(() => {
+    setInlineMessage(null)
+
+    return () => setInlineMessage(null)
+  }, [setInlineMessage])
 
   const tabMapping = {
     overview: { title: 'Overview', errors: errors.overview },
@@ -480,6 +492,7 @@ const PCRForm = ({ mode }: { mode: string }) => {
 
   return (
     <>
+      {!!inlineMessage && <ProjectsInlineMessage />}
       <Tabs
         aria-label="pcr-form"
         className="sectionsTabs pcrTabs"

@@ -10,15 +10,19 @@ const LastTrancheIndicatorsModal = ({
   message,
   projects,
   onClose,
-  closeLabel = 'Close',
   onContinue,
+  question,
+  continueLabel = 'Continue',
+  closeLabel = 'Close',
 }: {
   title: string
   message: string
   projects: PCRLastTrancheType[]
   onClose: () => void
-  closeLabel?: string
   onContinue?: () => void
+  question?: string
+  continueLabel?: string
+  closeLabel?: string
 }) => (
   <Modal
     aria-labelledby="last-tranche-indicators-modal"
@@ -65,6 +69,11 @@ const LastTrancheIndicatorsModal = ({
           </div>
         ))}
       </div>
+      {question && (
+        <Typography className="mt-3 text-lg font-medium text-black">
+          {question}
+        </Typography>
+      )}
       <div className="flex flex-wrap justify-end gap-3">
         {onContinue && (
           <Button
@@ -73,7 +82,7 @@ const LastTrancheIndicatorsModal = ({
             variant="contained"
             color="secondary"
           >
-            Continue
+            {continueLabel}
           </Button>
         )}
         <Button

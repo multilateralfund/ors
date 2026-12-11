@@ -4,9 +4,10 @@ import CancelWarningModal from '@ors/components/manage/Blocks/ProjectsListing/Pr
 import { SubmitButton } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import { CancelLinkButton } from '@ors/components/ui/Button/Button'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
+import { getFormData, getGeneralErrorMessage } from '../utils'
 import { PCRActionButtons } from '../interfaces'
-import { getFormData } from '../utils'
 import { formatApiUrl } from '@ors/helpers'
+import { useStore } from '@ors/store'
 
 import { enqueueSnackbar } from 'notistack'
 import { useLocation } from 'wouter'
@@ -14,6 +15,7 @@ import Cookies from 'js-cookie'
 
 const PCRCreateActionButtons = ({ setIsLoading }: PCRActionButtons) => {
   const [_, setLocation] = useLocation()
+  const { setInlineMessage } = useStore((state) => state.inlineMessage)
   const {
     PCRData,
     setErrors,
@@ -32,6 +34,7 @@ const PCRCreateActionButtons = ({ setIsLoading }: PCRActionButtons) => {
 
   const createPCR = async () => {
     setIsLoading(true)
+    setInlineMessage(null)
 
     try {
       if (!metaProjectId) {
@@ -71,6 +74,12 @@ const PCRCreateActionButtons = ({ setIsLoading }: PCRActionButtons) => {
       clearRecoveryData()
       setLocation(`/pcr/${metaProjectId}/${data.id}/edit`)
     } catch (error) {
+      const generalError = getGeneralErrorMessage(error)
+
+      if (generalError) {
+        setInlineMessage({ type: 'error', message: generalError })
+      }
+
       enqueueSnackbar(<>An error occurred. Please try again.</>, {
         variant: 'error',
       })

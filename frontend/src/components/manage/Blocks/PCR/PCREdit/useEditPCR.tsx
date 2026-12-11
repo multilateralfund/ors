@@ -5,9 +5,11 @@ import { EditPCROptions } from '../interfaces'
 import {
   getFormData,
   getSectionDataKeys,
+  getGeneralErrorMessage,
   keepSectionFormMessages,
 } from '../utils'
 import { formatApiUrl } from '@ors/helpers'
+import { useStore } from '@ors/store'
 
 import { enqueueSnackbar } from 'notistack'
 import { useParams } from 'wouter'
@@ -15,6 +17,7 @@ import Cookies from 'js-cookie'
 
 export const useEditPCR = (setIsLoading: (isLoading: boolean) => void) => {
   const { pcr_id } = useParams<Record<string, string>>()
+  const { setInlineMessage } = useStore((state) => state.inlineMessage)
   const {
     PCRData,
     setErrors,
@@ -32,6 +35,7 @@ export const useEditPCR = (setIsLoading: (isLoading: boolean) => void) => {
     { pcrData = PCRData, onErrors }: EditPCROptions = {},
   ) => {
     setIsLoading(true)
+    setInlineMessage(null)
 
     try {
       if (!pcr_id || !metaProjectId) {
@@ -88,6 +92,12 @@ export const useEditPCR = (setIsLoading: (isLoading: boolean) => void) => {
 
       return true
     } catch (error) {
+      const generalError = getGeneralErrorMessage(error)
+
+      if (generalError) {
+        setInlineMessage({ type: 'error', message: generalError })
+      }
+
       enqueueSnackbar(<>An error occurred. Please try again.</>, {
         variant: 'error',
       })
