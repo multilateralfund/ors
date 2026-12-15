@@ -15,6 +15,7 @@ from core.api.tests.factories import (
     UserFactory,
 )
 from core.api.tests.project_completion_reports.utils import fill_pcr_required_data
+from core.api.utils import log_pcr_history
 from core.models.project_completion_report import (
     PCR,
     PCRProject,
@@ -197,6 +198,114 @@ class TestVisibility:
         response = client.get(reverse("pcr-metaprojects-list"))
         assert response.status_code == 200
         assert {row["id"] for row in response.data} == {own_pcr.meta_project_id}
+
+
+def _create_mya_pcr(lead_agency, project_agencies, project_approved_status):
+    """
+    An MYA PCR with a project per agency in `project_agencies`, all with the
+    given lead agency (None for an MYA without lead agency).
+    """
+    meta_project = MetaProjectFactory.create()
+    pcr = PCR.objects.create(meta_project=meta_project, version=1)
+    for project_agency in project_agencies:
+        project = ProjectFactory.create(
+            meta_project=meta_project,
+            agency=project_agency,
+            lead_agency=lead_agency,
+            submission_status=project_approved_status,
+        )
+        PCRProject.objects.create(pcr=pcr, project=project)
+    log_pcr_history(pcr, UserFactory(), "PCR created")
+    return pcr
+
+
+class TestLeadAgencyVisibility:
+    """The agencies only see the meta projects they lead"""
+
+    @pytest.fixture
+    def cooperating_viewer(self, other_agency):
+        return _pcr_user("PCR - Viewer", other_agency)
+
+    @pytest.fixture
+    def led_pcr(self, agency, other_agency, project_approved_status):
+        # led by `agency`, `other_agency` is a cooperating agency
+        return _create_mya_pcr(agency, [agency, other_agency], project_approved_status)
+
+    @staticmethod
+    def _metaproject_ids(client, user):
+        client.force_authenticate(user=user)
+        response = client.get(reverse("pcr-metaprojects-list"))
+        assert response.status_code == 200
+        return {row["id"] for row in response.data}
+
+    @staticmethod
+    def _submission_log_pcr_ids(client, user):
+        client.force_authenticate(user=user)
+        response = client.get(reverse("pcr-metaprojects-submission-log"))
+        assert response.status_code == 200
+        return {row["pcr_id"] for row in response.data}
+
+    def test_lead_agency_sees_all_the_projects(self, client, pcr_viewer, led_pcr):
+        client.force_authenticate(user=pcr_viewer)
+        response = client.get(reverse("pcr-metaprojects-list"))
+        assert [row["id"] for row in response.data] == [led_pcr.meta_project_id]
+        # including the project of the cooperating agency
+        assert len(response.data[0]["projects"]) == 2
+
+        assert _list_pcr_ids(client, pcr_viewer) == {led_pcr.id}
+        assert self._submission_log_pcr_ids(client, pcr_viewer) == {led_pcr.id}
+        assert client.get(_detail_url(led_pcr)).status_code == 200
+
+    def test_cooperating_agency_has_no_access(
+        self, client, cooperating_viewer, led_pcr
+    ):
+        assert not self._metaproject_ids(client, cooperating_viewer)
+        assert not _list_pcr_ids(client, cooperating_viewer)
+        assert not self._submission_log_pcr_ids(client, cooperating_viewer)
+        assert client.get(_detail_url(led_pcr)).status_code == 404
+
+    def test_cooperating_agency_cannot_edit(self, client, other_agency, led_pcr):
+        client.force_authenticate(user=_pcr_user("PCR - Inputter", other_agency))
+        assert _patch_pcr(client, led_pcr).status_code == 404
+
+    def test_lead_agency_on_some_projects(
+        self, client, pcr_viewer, agency, other_agency, led_pcr
+    ):
+        # a project of the meta project without lead agency is shown to the lead
+        project = ProjectFactory.create(
+            meta_project=led_pcr.meta_project,
+            agency=other_agency,
+            lead_agency=None,
+            submission_status=led_pcr.meta_project.projects.first().submission_status,
+        )
+        client.force_authenticate(user=pcr_viewer)
+        response = client.get(reverse("pcr-metaprojects-list"))
+        assert project.id in {row["id"] for row in response.data[0]["projects"]}
+
+    def test_meta_project_without_lead_agency(
+        self,
+        client,
+        pcr_viewer,
+        cooperating_viewer,
+        agency,
+        other_agency,
+        project_approved_status,
+    ):
+        # the agencies of the projects have access, as there is no lead agency
+        pcr = _create_mya_pcr(None, [agency, other_agency], project_approved_status)
+        for user in [pcr_viewer, cooperating_viewer]:
+            assert self._metaproject_ids(client, user) == {pcr.meta_project_id}
+            assert _list_pcr_ids(client, user) == {pcr.id}
+            assert self._submission_log_pcr_ids(client, user) == {pcr.id}
+
+    def test_secretariat_sees_everything(
+        self, client, pcr_secretariat, led_pcr, agency, project_approved_status
+    ):
+        other_pcr = _create_mya_pcr(None, [agency], project_approved_status)
+        assert self._metaproject_ids(client, pcr_secretariat) == {
+            led_pcr.meta_project_id,
+            other_pcr.meta_project_id,
+        }
 
 
 class TestEdit:

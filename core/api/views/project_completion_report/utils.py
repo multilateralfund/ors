@@ -24,15 +24,30 @@ def filter_pcr_projects_permissions(user, queryset, prefix=""):
     if user.has_perm("core.can_view_all_agencies"):
         return queryset
     if user.has_perm("core.can_view_only_own_agency"):
-        return queryset.filter(
-            Q(**{f"{prefix}agency": user.agency})
-            | (
-                Q(**{f"{prefix}lead_agency": user.agency})
-                & Q(**{f"{prefix}lead_agency__isnull": False})
-            )
-        )
+        return queryset.filter(_pcr_agency_access_q(user.agency, prefix))
 
     return queryset.none()
+
+
+def _pcr_agency_access_q(agency, prefix=""):
+    """
+    The agencies only see the meta projects they lead, with all their projects.
+    The lead agency is set on the projects: a meta project is led by an agency if
+    it is the lead agency of any of its projects. If no project of the meta
+    project has a lead agency, the agencies of the projects have access instead.
+    """
+    if agency is None:
+        return Q(pk__in=[])
+    meta_project_ref = OuterRef(f"{prefix}meta_project_id")
+    led_by_agency = Exists(
+        Project.objects.filter(meta_project_id=meta_project_ref, lead_agency=agency)
+    )
+    has_lead_agency = Exists(
+        Project.objects.filter(
+            meta_project_id=meta_project_ref, lead_agency__isnull=False
+        )
+    )
+    return led_by_agency | (Q(**{f"{prefix}agency": agency}) & ~has_lead_agency)
 
 
 def get_pcr_accessible_meta_projects(user):
