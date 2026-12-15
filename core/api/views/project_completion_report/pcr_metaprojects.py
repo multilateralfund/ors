@@ -183,7 +183,13 @@ class PCRMetaprojectsViewSet(viewsets.ReadOnlyModelViewSet):
         filters.SearchFilter,
     ]
     serializer_class = PCRMetaProjectSerializer
+    # Applied on the projects, a meta project is listed if any project matches
     search_fields = [
+        "code",
+        "legacy_code",
+        "metacode",
+        "meta_project__umbrella_code",
+        "country__name",
         "title",
         "meta_project__pcrs__delay_causes__root_causes_of_delay__name",
         "meta_project__pcrs__learned_lessons__lessons__name",

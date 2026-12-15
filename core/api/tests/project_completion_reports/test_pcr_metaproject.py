@@ -15,7 +15,7 @@ from core.api.tests.factories import (
     PCRProjectFactory,
     ProjectStatusFactory,
 )
-from core.models import MetaProject
+from core.models import MetaProject, Project
 from core.models.meeting import Meeting
 from core.models.project_completion_report import PCR
 import openpyxl
@@ -138,6 +138,37 @@ class TestPCRMetaprojectsViewSet(BaseTest):
                 meta_cluster.name,
                 meta_cluster.id,
             )
+
+    def test_search(self, admin_user, _setup_pcr_meta_project_list):
+        projects = _setup_pcr_meta_project_list
+        Project.objects.filter(id=projects[0].id).update(
+            code="NWC/PHA/90/INV/01", legacy_code="NWC/PHA/45/INV/101"
+        )
+        Project.objects.filter(id=projects[1].id).update(
+            code="ROM/HAL/91/TAS/02", legacy_code="ROM/HAL/50/TAS/202"
+        )
+        meta_project1_id = projects[0].meta_project_id
+        meta_project2_id = projects[1].meta_project_id
+        self.client.force_authenticate(user=admin_user)
+
+        def search(term):
+            response = self.client.get(self.url, {"search": term})
+            assert response.status_code == 200
+            return [meta_project["id"] for meta_project in response.data]
+
+        # country name
+        assert search("romania") == [meta_project2_id]
+        # current KMS code, full or partial
+        assert search("NWC/PHA/90/INV/01") == [meta_project1_id]
+        assert search("hal/91") == [meta_project2_id]
+        # legacy code
+        assert search("NWC/PHA/45/INV/101") == [meta_project1_id]
+        assert search("ROM/HAL/50") == [meta_project2_id]
+        # umbrella code
+        assert search("xyz1") == [meta_project1_id]
+        # title, as before
+        assert search("Project 2") == [meta_project2_id]
+        assert not search("no such project")
 
     def test_retrieve_includes_inventory_calculated_project_values(
         self,
