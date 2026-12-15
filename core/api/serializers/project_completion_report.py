@@ -231,6 +231,8 @@ def replace_nested_data(
 
 
 class PCRSupportingEvidenceSerializer(serializers.ModelSerializer):
+    # Sent back on update to identify the saved evidences, see PCRUpdateSerializer
+    id = serializers.IntegerField(required=False)
     pcr_id = serializers.IntegerField(read_only=True)
     agency_id = serializers.IntegerField()
     agency = serializers.SlugRelatedField("name", read_only=True)
@@ -1085,10 +1087,36 @@ class PCRUpdateSerializer(serializers.ModelSerializer):
                     PCR_SUSTAINABLE_DEVELOPMENT_GOAL_NESTED_MODELS,
                 )
         if supporting_evidences_data is not None:
-            ids = []
-            for evidence_data in supporting_evidences_data:
-                file_obj = evidence_data.pop("file", None)
+            self._update_supporting_evidences(instance, supporting_evidences_data)
+        log_pcr_history(
+            instance, self.context["request"].user, HISTORY_DESCRIPTION_SAVE
+        )
+        return instance
 
+    @staticmethod
+    def _update_supporting_evidences(instance, supporting_evidences_data):
+        """
+        Replace the supporting evidences of the PCR with the ones sent. The saved
+        evidences are matched by id, so their agency and section can be changed
+        while keeping the uploaded file (the files are not uploaded again).
+        Without id, they are matched by agency, section and filename.
+        """
+        saved_evidences = {
+            evidence.id: evidence for evidence in instance.supporting_evidences.all()
+        }
+        ids = []
+        for evidence_data in supporting_evidences_data:
+            file_obj = evidence_data.pop("file", None)
+
+            supporting_evidence = saved_evidences.get(evidence_data.get("id"))
+            if supporting_evidence is not None:
+                supporting_evidence.agency_id = evidence_data.get("agency_id")
+                supporting_evidence.section_id = evidence_data.get("section_id")
+                # the link of a file evidence is not used, the file is kept
+                if not supporting_evidence.file:
+                    supporting_evidence.link = evidence_data.get("link")
+                supporting_evidence.save(update_fields=["agency", "section", "link"])
+            else:
                 supporting_evidence, _ = PCRSupportingEvidence.objects.get_or_create(
                     pcr=instance,
                     agency_id=evidence_data.get("agency_id"),
@@ -1100,14 +1128,8 @@ class PCRUpdateSerializer(serializers.ModelSerializer):
                         "file": file_obj,
                     },
                 )
-                ids.append(supporting_evidence.id)
-            PCRSupportingEvidence.objects.filter(pcr=instance).exclude(
-                id__in=ids
-            ).delete()
-        log_pcr_history(
-            instance, self.context["request"].user, HISTORY_DESCRIPTION_SAVE
-        )
-        return instance
+            ids.append(supporting_evidence.id)
+        PCRSupportingEvidence.objects.filter(pcr=instance).exclude(id__in=ids).delete()
 
     def to_representation(self, instance):
         return PCRDetailSerializer(instance, context=self.context).data
