@@ -181,9 +181,9 @@ const PCRGenderMainstreaming = () => {
           {ppData.length > 0 && (
             <mui.TableContainer
               component={mui.Paper}
-              className="PcrViewTableContainer w-0 min-w-full"
+              className="PcrViewTableContainer"
             >
-              <mui.Table stickyHeader className="PcrViewTable !min-w-[1000px]">
+              <mui.Table stickyHeader className="PcrViewTable min-w-[1000px]">
                 <mui.TableHead>
                   <TableRow>
                     <TableCell>#</TableCell>

@@ -78,15 +78,12 @@ const PCRGenderMainstreaming = () => {
           )}
         >
           {ppData.length > 0 ? (
-            <TableContainer
-              component={Paper}
-              className="PcrViewTableContainer w-0 min-w-full"
-            >
-              <Table stickyHeader className="PcrViewTable !min-w-[800px]">
+            <TableContainer component={Paper} className="PcrViewTableContainer">
+              <Table stickyHeader className="PcrViewTable min-w-[800px]">
                 <TableHead>
                   <TableRow>
                     <TableCell>#</TableCell>
-                    <TableCell className="NameColumn">
+                    <TableCell>
                       {pcrFieldsMapping.project_preparation}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">

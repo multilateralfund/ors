@@ -379,18 +379,16 @@ const PCRSummaryOfKeyData = () => {
                       {summaryData.enterprises.length > 0 ? (
                         <TableContainer
                           component={Paper}
-                          className="PcrViewTableContainer max-h-[400px] w-0 min-w-full"
+                          className="PcrViewTableContainer max-h-[400px]"
                         >
                           <Table
                             stickyHeader
-                            className="PcrViewTable !min-w-[600px]"
+                            className="PcrViewTable min-w-[600px]"
                           >
                             <TableHead>
                               <TableRow>
                                 <TableCell>#</TableCell>
-                                <TableCell className="NameColumn">
-                                  Name of enterprise
-                                </TableCell>
+                                <TableCell>Name of enterprise</TableCell>
                                 <TableCell>Address of enterprise</TableCell>
                               </TableRow>
                             </TableHead>
@@ -435,18 +433,16 @@ const PCRSummaryOfKeyData = () => {
                       {summaryData.equipments.length > 0 ? (
                         <TableContainer
                           component={Paper}
-                          className="PcrViewTableContainer max-h-[400px] w-0 min-w-full"
+                          className="PcrViewTableContainer max-h-[400px]"
                         >
                           <Table
                             stickyHeader
-                            className="PcrViewTable !min-w-[800px]"
+                            className="PcrViewTable min-w-[800px]"
                           >
                             <TableHead>
                               <TableRow>
                                 <TableCell>#</TableCell>
-                                <TableCell className="NameColumn">
-                                  Name of equipment
-                                </TableCell>
+                                <TableCell>Name of equipment</TableCell>
                                 <TableCell>Description</TableCell>
                                 <TableCell>Disposal type</TableCell>
                                 <TableCell>Date of disposal</TableCell>

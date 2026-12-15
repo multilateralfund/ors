@@ -38,7 +38,7 @@ const overviewFieldsClassName = formatClassName(
 
 const additionalProperties: Record<string, Record<string, unknown>> = {
   financial_figures_status: formatClassName(
-    '!w-44 PCRInput max-sm:!w-[min(11rem,100%)] max-sm:min-w-0',
+    '!w-44 PCRCustomInput max-sm:!w-[min(11rem,100%)] max-sm:min-w-0',
   ),
   project_goal_achieved: overviewFieldsClassName,
   rating: overviewFieldsClassName,

@@ -75,11 +75,6 @@ import EnterpriseCreatePage from '@ors/app/projects_listing/enterprises/create/p
 import EnterprisePage from '@ors/app/projects_listing/enterprises/[enterprise_id]/page'
 import EnterpriseEditPage from '@ors/app/projects_listing/enterprises/[enterprise_id]/edit/page'
 
-import EnterprisesDataProvider from './contexts/Enterprises/EnterprisesDataProvider'
-import ProjectsDataProvider from './contexts/Projects/ProjectsDataProvider'
-import BPDataProvider from './contexts/BusinessPlans/BPDataProvider'
-import PCRDataProvider from './contexts/PCR/PCRDataProvider'
-
 import PermissionsContext from './contexts/PermissionsContext'
 import NotFoundPage from '@ors/app/not-found'
 import DownloadPage from '@ors/app/download/page'
@@ -92,13 +87,18 @@ import APRProvider from '@ors/contexts/AnnualProjectReport/APRProvider.tsx'
 import AprRedirect from '@ors/components/manage/Blocks/AnnualProgressReport/AprRedirect.tsx'
 
 import PCRListingPage from '@ors/app/pcr/page'
-import PCRCreatePage from '@ors/app/pcr/create/page'
 import PCRViewPage from '@ors/app/pcr/view/page'
-import PCRArchivePage from '@ors/app/pcr/archive/page'
-import PCRArchiveIndividualPage from '@ors/app/pcr/archive-individual/page'
+import PCRCreatePage from '@ors/app/pcr/create/page'
 import PCREditPage from '@ors/app/pcr/edit/page'
 import PCRExportPage from '@ors/app/pcr/exports/page'
+import PCRArchivePage from '@ors/app/pcr/archive/page'
+import PCRArchiveIndividualPage from '@ors/app/pcr/archive-individual/page'
 import ManagePCRsPage from '@ors/app/pcr/manage/page'
+
+import BPDataProvider from './contexts/BusinessPlans/BPDataProvider'
+import ProjectsDataProvider from './contexts/Projects/ProjectsDataProvider'
+import EnterprisesDataProvider from './contexts/Enterprises/EnterprisesDataProvider'
+import PCRDataProvider from './contexts/PCR/PCRDataProvider'
 
 import config from '@ors/config'
 
@@ -476,14 +476,19 @@ export default function App() {
         </Route>
         {/* PCR routes */}
         <Route path="/pcr">
-          <ProjectsDataProvider>
-            <PCRListingPage />
-          </ProjectsDataProvider>
+          <PCRListingPage />
         </Route>
         <Route path="/pcr/:project_id/create">
           <ProjectsDataProvider>
             <PCRDataProvider key="create">
               <PCRCreatePage />
+            </PCRDataProvider>
+          </ProjectsDataProvider>
+        </Route>
+        <Route path="/pcr/:project_id/:pcr_id/edit">
+          <ProjectsDataProvider>
+            <PCRDataProvider key="edit">
+              <PCREditPage />
             </PCRDataProvider>
           </ProjectsDataProvider>
         </Route>
@@ -506,17 +511,8 @@ export default function App() {
         <Route path="/pcr/:project_id/archive-individual/:archive_id">
           <PCRArchiveIndividualPage />
         </Route>
-        <Route path="/pcr/:project_id/:pcr_id/edit">
-          <ProjectsDataProvider>
-            <PCRDataProvider key="edit">
-              <PCREditPage />
-            </PCRDataProvider>
-          </ProjectsDataProvider>
-        </Route>
         <Route path="/manage-pcrs">
-          <ProjectsDataProvider>
-            <ManagePCRsPage />
-          </ProjectsDataProvider>
+          <ManagePCRsPage />
         </Route>
         <Route>
           <NotFoundPage />

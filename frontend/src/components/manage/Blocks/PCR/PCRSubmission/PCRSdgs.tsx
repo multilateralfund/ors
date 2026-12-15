@@ -345,9 +345,9 @@ const PCRSdgs = () => {
               {sdgsData.length > 0 && (
                 <TableContainer
                   component={Paper}
-                  className="PcrViewTableContainer mt-5 w-0 min-w-full"
+                  className="PcrViewTableContainer mt-5"
                 >
-                  <Table stickyHeader className="PcrViewTable !min-w-[800px]">
+                  <Table stickyHeader className="PcrViewTable min-w-[800px]">
                     <TableHead>
                       <TableRow>
                         <TableCell>#</TableCell>
