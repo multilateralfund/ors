@@ -25,6 +25,7 @@ from core.api.utils import (
     COUNTRY_SUBMITTER_GROUP,
     get_previous_year_project_reports,
     log_project_history,
+    make_random_password,
 )
 from core.forms import CountryUserPasswordResetForm
 from core.import_data.utils import parse_date
@@ -594,14 +595,14 @@ def send_mail_set_password_country_user(user_emails):
             country_inputter = User.objects.filter(
                 email=user_email, groups__name=COUNTRY_USER_GROUP
             ).first()
-            password_inputter = User.objects.make_random_password(length=12)
+            password_inputter = make_random_password(length=12)
             country_inputter.set_password(password_inputter)
             country_inputter.save()
 
             country_submitter = User.objects.filter(
                 email=user_email, groups__name=COUNTRY_SUBMITTER_GROUP
             ).first()
-            password_submitter = User.objects.make_random_password(length=12)
+            password_submitter = make_random_password(length=12)
             country_submitter.set_password(password_submitter)
             country_submitter.save()
 

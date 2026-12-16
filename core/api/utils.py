@@ -9,6 +9,7 @@ from django.core.files.base import ContentFile
 from django.contrib.auth import get_user_model
 from django.db.models import Exists, OuterRef, Q
 from django.http import FileResponse
+from django.utils.crypto import get_random_string
 from django_filters import rest_framework as filters
 
 from django_clamd.validators import validate_file_infection
@@ -26,6 +27,16 @@ User = get_user_model()
 
 COUNTRY_USER_GROUP = "CP - Country user"
 COUNTRY_SUBMITTER_GROUP = "CP - Country submitter"
+
+# Same alphabet as Django's removed BaseUserManager.make_random_password
+# (no ambiguous characters such as I, l, 1, O, 0).
+RANDOM_PASSWORD_CHARS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def make_random_password(length=12):
+    """Replacement for UserManager.make_random_password (removed in Django 5.1)."""
+    return get_random_string(length, RANDOM_PASSWORD_CHARS)
+
 
 AGENCY_INPUTTER_GROUP = "Projects - Agency inputter"
 AGENCY_SUBMITTER_GROUP = "Projects - Agency submitter"

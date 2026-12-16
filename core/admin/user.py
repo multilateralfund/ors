@@ -13,6 +13,7 @@ from core.api.utils import (
     COUNTRY_SUBMITTER_GROUP,
     AGENCY_INPUTTER_GROUP,
     AGENCY_SUBMITTER_GROUP,
+    make_random_password,
 )
 
 User = get_user_model()
@@ -104,7 +105,7 @@ class UserAdmin(admin.ModelAdmin):
             super().save_model(request, obj, form, change)
             return
 
-        password = User.objects.make_random_password(length=12)
+        password = make_random_password(length=12)
         obj.set_password(password)
         super().save_model(request, obj, form, change)
 
