@@ -12,7 +12,7 @@ import {
   agencyErrorsField,
   pcrFieldsMapping,
   projectPhaseOptions,
-  extendedBooleanFieldsOpts,
+  extendedBooleanFieldOpts,
   borderedContainerClassname,
 } from '../constants'
 
@@ -218,7 +218,7 @@ const PCRGenderMainstreaming = () => {
                         <PCRSelectWidget
                           {...{ PCRData, setPCRData, sectionIdentifier }}
                           field="prefilled"
-                          options={extendedBooleanFieldsOpts}
+                          options={extendedBooleanFieldOpts}
                           errors={agencyErrors}
                           indexes={[crtTab, ppIndex]}
                           subFields={['', ppField]}

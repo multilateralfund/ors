@@ -1,8 +1,21 @@
-import { PCRFiltersViewType } from './interfaces'
+import { PCRViewType, PCRListingViewType, PCRLogViewType } from './interfaces'
 
 export const initialFilters = { offset: 0, limit: 50 }
 
+export const listingFiltersByValue = [
+  'category',
+  'pcr_status',
+  'pcr_due',
+  'ad_hoc_pcr',
+  'pcr_submission_year',
+]
+export const managePcrsFiltersByValue = ['category', 'completed_only']
+
 export const PCR_LISTING_STORAGE_KEY = 'pcrListing'
+export const LISTING_TAB = 0
+export const LOG_TAB = 1
+
+export const pcrTabs = ['Submissions', 'Submissions Log']
 
 export const initialParams = {
   search: '',
@@ -147,16 +160,28 @@ export const categoryOpts = [
   { id: 'Multi-year agreement', name: 'MYA' },
 ]
 
-export const booleanFieldsOpts = [
+export const booleanFieldOpts = [
   { id: 'Yes', name: 'Yes' },
   { id: 'No', name: 'No' },
 ]
 
-export const pcrStatusesByView: Record<PCRFiltersViewType, string[]> = {
+export const listingViews: { id: PCRListingViewType; label: string }[] = [
+  { id: 'projects', label: 'Projects' },
+  { id: 'drafts', label: 'Drafts' },
+  { id: 'completed', label: 'Completed' },
+]
+
+export const logViews: { id: PCRLogViewType; label: string }[] = [
+  { id: 'all', label: 'View all' },
+  { id: 'drafts', label: 'Drafts' },
+  { id: 'completed', label: 'Completed' },
+]
+
+export const pcrStatusesByView: Record<PCRViewType, string[]> = {
   projects: [],
   drafts: ['Draft', 'Revision'],
   completed: ['Submitted', 'Endorsed'],
-  log: ['Draft', 'Revision', 'Submitted', 'Endorsed'],
+  all: ['Draft', 'Revision', 'Submitted', 'Endorsed'],
 }
 
 export const pcrStatusColors: Record<string, string> = {
@@ -171,8 +196,8 @@ export const completedOnlyOpts = [
   { id: 'No', name: 'Not completed' },
 ]
 
-export const extendedBooleanFieldsOpts = [
-  ...booleanFieldsOpts,
+export const extendedBooleanFieldOpts = [
+  ...booleanFieldOpts,
   { id: 'Not applicable', name: 'N/A' },
 ]
 

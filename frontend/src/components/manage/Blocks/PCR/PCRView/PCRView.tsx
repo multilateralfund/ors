@@ -122,7 +122,6 @@ const PCRView = () => {
       </div>
       {isDownloadOpen && pcr.data && (
         <PCRBulkExtractionModal
-          open={isDownloadOpen}
           onClose={() => setIsDownloadOpen(false)}
           params={{ meta_project_id: pcr.data.meta_project_id }}
           title="Download PCR"

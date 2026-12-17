@@ -24,16 +24,14 @@ import {
 const allSectionIds = map(pcrExportSections, 'id')
 
 const PCRBulkExtractionModal = ({
-  open,
   onClose,
   params,
-  pcrCount = 0,
+  totalCount = 0,
   title = 'Bulk extraction',
 }: {
-  open: boolean
   onClose: () => void
   params: Record<string, any>
-  pcrCount?: number
+  totalCount?: number
   title?: string
 }) => {
   const [_, setLocation] = useLocation()
@@ -98,7 +96,7 @@ const PCRBulkExtractionModal = ({
   return (
     <Modal
       aria-labelledby="pcr-bulk-extraction-modal"
-      open={open}
+      open
       onClose={handleClose}
     >
       <Box className="flex max-h-[90vh] w-full max-w-[90%] flex-col overflow-y-auto px-0 absolute-center md:max-w-2xl">
@@ -113,7 +111,7 @@ const PCRBulkExtractionModal = ({
         </Typography>
         {!pcr_id && (
           <Typography className="mx-6 mb-4 text-lg text-[#4D4D4D]">
-            {pcrCount} PCR{pcrCount === 1 ? '' : 's'} matching the filters
+            {totalCount} PCR{totalCount === 1 ? '' : 's'} matching the filters
             applied in the listing.
           </Typography>
         )}

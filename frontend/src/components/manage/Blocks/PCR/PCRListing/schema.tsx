@@ -1,8 +1,12 @@
 import Link from '@ors/components/ui/Link/Link'
 import { formatDate } from '@ors/components/manage/Blocks/AnnualProgressReport/utils'
 import { LegacyPCRIcon } from '../PCRArchive/PCRArchiveTabs/ArchiveHelperComponents'
-import { PCRListingViewType, PCRUpdatedMetaproject } from '../interfaces'
 import { pcrFieldsMapping, pcrStatusColors } from '../constants'
+import {
+  PCRListingViewType,
+  PCRUpdatedMetaproject,
+  SelectedRowType,
+} from '../interfaces'
 
 import { MdExpandLess, MdExpandMore } from 'react-icons/md'
 import { Checkbox, Chip, Tooltip } from '@mui/material'
@@ -75,10 +79,8 @@ const getTitleValue = (params: ValueGetterParams | ITooltipParams) =>
 
 const getColumnDefs = (
   pcrProjectsData: PCRUpdatedMetaproject[],
-  projectId: number | null,
-  setProjectId: (id: number | null) => void,
-  setPcrId: (id: number | null) => void,
-  setPcrEditable: (editable: boolean) => void,
+  selectedRow: SelectedRowType | null,
+  setSelectedRow: (row: SelectedRowType | null) => void,
   view: PCRListingViewType,
   canEditPCR: boolean,
 ) => ({
@@ -122,13 +124,18 @@ const getColumnDefs = (
                   ? canEditPCR
                   : props.data.pcr_editable) && (
                   <Checkbox
-                    checked={projectId == props.data.metaprojectId}
-                    onChange={(event) => {
-                      const isChecked = event.target.checked
-                      setProjectId(isChecked ? props.data.metaprojectId : null)
-                      setPcrId(isChecked ? (props.data.pcr_id ?? null) : null)
-                      setPcrEditable(isChecked && !!props.data.pcr_editable)
-                    }}
+                    checked={selectedRow?.projectId == props.data.metaprojectId}
+                    onChange={(event) =>
+                      setSelectedRow(
+                        event.target.checked
+                          ? {
+                              projectId: props.data.metaprojectId,
+                              pcrId: props.data.pcr_id ?? null,
+                              editable: !!props.data.pcr_editable,
+                            }
+                          : null,
+                      )
+                    }
                     sx={{ color: 'black' }}
                   />
                 )}

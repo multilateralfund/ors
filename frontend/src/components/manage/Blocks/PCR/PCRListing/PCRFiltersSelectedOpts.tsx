@@ -7,8 +7,8 @@ import {
   formatEntity,
 } from '@ors/components/manage/Blocks/ProjectsListing/utils'
 import { initialFilters, initialParams, pcrFieldsMapping } from '../constants'
-import { PCRFiltersProps, PCRFiltersViewType } from '../interfaces'
-import { getPcrHiddenFilters } from '../utils'
+import { PCRFiltersProps, PCRViewType } from '../interfaces'
+import { getPcrHiddenFilters } from './listingUtils'
 
 import { Typography } from '@mui/material'
 import { IoClose } from 'react-icons/io5'
@@ -18,19 +18,17 @@ import dayjs from 'dayjs'
 const PCRFiltersSelectedOpts = ({
   form,
   filters,
-  fieldToOptionsMapping,
+  optionsByField,
   handleFilterChange,
   handleParamsChange,
   view,
 }: PCRFiltersProps & {
-  view: PCRFiltersViewType
+  view: PCRViewType
 }) => {
   const hiddenFilters = getPcrHiddenFilters(view)
   const visibleFilters: Record<string, any> = omit(filters, hiddenFilters)
-  const filtersToClear = omit(visibleFilters, 'pcr_submitted')
-
   const areFiltersApplied =
-    getAreFiltersApplied(filtersToClear) ||
+    getAreFiltersApplied(visibleFilters) ||
     visibleFilters?.search ||
     visibleFilters?.pcr_submission_date_after ||
     visibleFilters?.pcr_submission_date_before
@@ -38,7 +36,7 @@ const PCRFiltersSelectedOpts = ({
   const getEntities = (field: string, entityIdentifier: string) =>
     formatEntity([
       ...(filters[entityIdentifier] ?? []),
-      ...(fieldToOptionsMapping[field] ?? []),
+      ...(optionsByField[field] ?? []),
     ])
 
   const filterSelectedOpts = [

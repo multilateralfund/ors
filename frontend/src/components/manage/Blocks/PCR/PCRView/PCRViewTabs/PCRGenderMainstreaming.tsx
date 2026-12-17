@@ -11,7 +11,7 @@ import { getValueClassName } from '../../utils'
 import { PCRResponse } from '../../interfaces'
 import {
   pcrFieldsMapping,
-  extendedBooleanFieldsOpts,
+  extendedBooleanFieldOpts,
   borderedContainerClassname,
   borderedValueClassname,
 } from '../../constants'
@@ -96,7 +96,7 @@ const PCRGenderMainstreaming = () => {
                 </TableHead>
                 <TableBody>
                   {map(ppData, (pp, ppIndex) => {
-                    const prefilled = find(extendedBooleanFieldsOpts, {
+                    const prefilled = find(extendedBooleanFieldOpts, {
                       id: pp.prefilled,
                     })?.name
 
