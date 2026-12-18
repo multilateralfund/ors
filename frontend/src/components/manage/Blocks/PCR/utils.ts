@@ -58,6 +58,7 @@ import {
   isPlainObject,
   lowerCase,
   map,
+  max,
   omit,
   pick,
   reduce,
@@ -94,6 +95,18 @@ const cleanNumber = (value: string) => {
 }
 
 const cleanDate = (value: string) => value.trim() || undefined
+
+export const getMyaDateCompletion = (
+  summaryOfKeyData: PCRSummaryOfKeyDataType[],
+  currentValue: string | null,
+) =>
+  max(
+    compact(
+      map(summaryOfKeyData, ({ actual_date_of_completion }) =>
+        cleanDate(actual_date_of_completion),
+      ),
+    ),
+  ) ?? currentValue
 
 export const isAlternativeTechnologySent = (
   entry: PCRAlternativeTechnologyType,

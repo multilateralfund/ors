@@ -13,8 +13,12 @@ import {
   numberDetailItem,
 } from './ViewHelperComponents'
 import { pcrFieldsMapping, borderedContainerClassname } from '../../constants'
-import { getValueToDisplay, getSubstanceClassName } from '../../utils'
 import { PCRAlternativeTechnologyType } from '../../interfaces'
+import {
+  getMyaDateCompletion,
+  getValueToDisplay,
+  getSubstanceClassName,
+} from '../../utils'
 import { useStore } from '@ors/store'
 
 import { find, groupBy, map, orderBy, uniq } from 'lodash'
@@ -32,7 +36,7 @@ const PCROverviewProjectOverview = ({
   isEditable?: boolean
 }) => {
   const { countries } = useContext(ProjectsDataContext)
-  const { pcrMetaproject, pcrDefaultData, substanceOptions } =
+  const { PCRData, pcrMetaproject, pcrDefaultData, substanceOptions } =
     useContext(PCRDataContext)
 
   const [isAltTechsExpanded, setIsAltTechsExpanded] = useState(false)
@@ -43,7 +47,15 @@ const PCROverviewProjectOverview = ({
   const countryValue = find(countries, (c) => c.id === country) ?? null
 
   const { data: metaprojectData } = pcrMetaproject
-  const { umbrella_code } = metaprojectData || {}
+  const { umbrella_code, type } = metaprojectData || {}
+
+  const savedDateCompletion =
+    (defaultData?.project_date_completion as string) ?? null
+
+  const dateCompletion =
+    isEditable && type === 'Multi-year agreement'
+      ? getMyaDateCompletion(PCRData.summary_of_key_data, savedDateCompletion)
+      : savedDateCompletion
 
   const bpSlice = useStore((state) => state.businessPlans)
   const allDecisions = bpSlice.decisions.data
@@ -85,7 +97,7 @@ const PCROverviewProjectOverview = ({
     ),
     dateDetailItem(
       pcrFieldsMapping.project_date_completion,
-      (defaultData?.project_date_completion as string) ?? '',
+      dateCompletion ?? '',
     ),
     numberDetailItem(
       pcrFieldsMapping.phase_out_ods_approved,
