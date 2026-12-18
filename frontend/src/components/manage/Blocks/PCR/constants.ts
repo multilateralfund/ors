@@ -11,6 +11,26 @@ export const listingFiltersByValue = [
 ]
 export const managePcrsFiltersByValue = ['category', 'completed_only']
 
+export const listingSelectedOptsFields = [
+  'status',
+  'pcr_status',
+  'country',
+  'lead_agency',
+  'cluster',
+  'project_type',
+  'sector',
+  'category',
+  'pcr_due',
+  'ad_hoc_pcr',
+  'pcr_submission_year',
+]
+
+export const listingFiltersWithLabel = [
+  'pcr_due',
+  'ad_hoc_pcr',
+  'pcr_submission_year',
+]
+
 export const PCR_LISTING_STORAGE_KEY = 'pcrListing'
 export const LISTING_TAB = 0
 export const LOG_TAB = 1

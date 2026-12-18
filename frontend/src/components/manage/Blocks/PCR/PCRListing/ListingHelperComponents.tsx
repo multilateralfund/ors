@@ -1,6 +1,7 @@
 import Field from '@ors/components/manage/Form/Field'
 import { getFilterOptions } from '@ors/components/manage/Utils/utilFunctions'
 import { pcrFieldsMapping, pcrStatusColors } from '../constants'
+import { getFilterKey } from './listingUtils'
 import {
   PCRViewToggleProps,
   PCRViewType,
@@ -67,7 +68,7 @@ export const SelectFilter = ({
   handleFilterChange,
   handleParamsChange,
 }: PCRSelectFilterProps) => {
-  const filterField = filtersByValue.includes(field) ? field : field + '_id'
+  const filterField = getFilterKey(field, filtersByValue)
   const width = field === 'pcr_submission_year' ? 'w-[11rem]' : 'w-[8.5rem]'
 
   return (

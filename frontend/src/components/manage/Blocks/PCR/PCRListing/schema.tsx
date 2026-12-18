@@ -1,12 +1,8 @@
 import Link from '@ors/components/ui/Link/Link'
 import { formatDate } from '@ors/components/manage/Blocks/AnnualProgressReport/utils'
 import { LegacyPCRIcon } from '../PCRArchive/PCRArchiveTabs/ArchiveHelperComponents'
+import { PCRListingViewType, SelectedRowType } from '../interfaces'
 import { pcrFieldsMapping, pcrStatusColors } from '../constants'
-import {
-  PCRListingViewType,
-  PCRUpdatedMetaproject,
-  SelectedRowType,
-} from '../interfaces'
 
 import { MdExpandLess, MdExpandMore } from 'react-icons/md'
 import { Checkbox, Chip, Tooltip } from '@mui/material'
@@ -17,50 +13,6 @@ import {
   ICellRendererParams,
   ITooltipParams,
 } from 'ag-grid-community'
-
-export const expandMetaproject = (
-  params: ICellRendererParams,
-  pcrProjectsData: PCRUpdatedMetaproject[],
-) => {
-  const metaproject = pcrProjectsData.find(
-    (crtMetaproject) => crtMetaproject.id === params.data.metaprojectId,
-  )
-
-  if (!!metaproject) {
-    const projects = map(metaproject.projects, (project) => ({
-      ...project,
-      parentId: metaproject.id,
-      isMetaproject: false,
-    }))
-
-    if (!params.data.isExpanded) {
-      params.node.setData({
-        ...metaproject,
-        isExpanded: true,
-      })
-
-      params.api.applyTransaction({
-        add: projects,
-        addIndex: (params.node.rowIndex ?? 0) + 1,
-      })
-    } else {
-      params.node.setData({
-        ...metaproject,
-        isExpanded: false,
-      })
-
-      params.api.applyTransaction({
-        remove: projects,
-      })
-    }
-
-    params.api.refreshCells({
-      rowNodes: [params.node],
-      suppressFlash: true,
-      force: true,
-    })
-  }
-}
 
 export const defaultColDef = {
   headerClass: 'ag-text-center',
@@ -77,12 +29,28 @@ const getTitleValue = (params: ValueGetterParams | ITooltipParams) =>
     ? `[${params.data.umbrella_code}] ${params.data.title ?? ''}`
     : params.data.title
 
+const toggleMetaproject = ({ data, node, api }: ICellRendererParams) => {
+  const shouldExpand = !data.isExpanded
+
+  const projects = map(data.projects, (project) => ({
+    ...project,
+    isMetaproject: false,
+  }))
+
+  node.setData({ ...data, isExpanded: shouldExpand })
+  api.applyTransaction(
+    shouldExpand
+      ? { add: projects, addIndex: (node.rowIndex ?? 0) + 1 }
+      : { remove: projects },
+  )
+  api.refreshCells({ rowNodes: [node], suppressFlash: true, force: true })
+}
+
 const getColumnDefs = (
-  pcrProjectsData: PCRUpdatedMetaproject[],
-  selectedRow: SelectedRowType | null,
-  setSelectedRow: (row: SelectedRowType | null) => void,
   view: PCRListingViewType,
   canEditPCR: boolean,
+  selectedRow: SelectedRowType | null,
+  setSelectedRow: (row: SelectedRowType | null) => void,
 ) => ({
   columnDefs: [
     {
@@ -109,7 +77,7 @@ const getColumnDefs = (
                 {props.data.type === 'Multi-year agreement' ? (
                   <div
                     className="h-4 w-4 cursor-pointer"
-                    onClick={() => expandMetaproject(props, pcrProjectsData)}
+                    onClick={() => toggleMetaproject(props)}
                   >
                     {props.data.isExpanded ? (
                       <MdExpandLess size={20} />
@@ -143,7 +111,7 @@ const getColumnDefs = (
             ) : (
               <div className="flex w-14 shrink-0" />
             )}
-            {pcrId ? (
+            {props.data.isMetaproject && pcrId ? (
               <Link
                 className="min-w-0 flex-1 truncate text-center text-sm text-inherit !underline"
                 href={pcrHref}

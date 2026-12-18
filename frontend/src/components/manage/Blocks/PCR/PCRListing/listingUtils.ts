@@ -31,6 +31,9 @@ export const keepAllowedStatuses = (
 const getPcrListingOrdering = (view: PCRViewType, isLog: boolean) =>
   isLog ? '-created_at' : view === 'projects' ? '-pcr_due' : 'umbrella_code'
 
+export const getFilterKey = (field: string, filtersByValue: string[]) =>
+  filtersByValue.includes(field) ? field : field + '_id'
+
 export const getPcrHiddenFilters = (view: PCRViewType) =>
   view === 'projects'
     ? [
