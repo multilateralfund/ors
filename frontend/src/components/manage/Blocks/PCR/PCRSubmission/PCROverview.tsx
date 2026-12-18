@@ -17,7 +17,7 @@ import {
 import { getCooperatingAgenciesComment, getOtherOptionId } from '../utils'
 import {
   pcrFieldsMapping,
-  booleanFieldsOpts,
+  booleanFieldOpts,
   borderedContainerClassname,
 } from '../constants'
 
@@ -54,8 +54,8 @@ const PCROverview = () => {
     <span>Suggested 150-250 words · no character limit</span>
   )
 
-  const extendedBooleanFieldsOpts = [
-    ...booleanFieldsOpts,
+  const extendedBooleanFieldOpts = [
+    ...booleanFieldOpts,
     { id: 'N/A', name: 'N/A' },
   ]
 
@@ -131,7 +131,7 @@ const PCROverview = () => {
             <PCRSelectWidget
               {...{ PCRData, setPCRData, sectionIdentifier }}
               field="project_goal_achieved"
-              options={extendedBooleanFieldsOpts}
+              options={extendedBooleanFieldOpts}
               errors={overviewErrors}
             />
             <div className="flex flex-col gap-3 md:w-[65%] lg:w-1/2 [&_textarea]:!min-w-0">

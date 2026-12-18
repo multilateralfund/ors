@@ -1,7 +1,6 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 
 import HeaderTitle from '@ors/components/theme/Header/HeaderTitle'
-import Loading from '@ors/components/theme/Loading/Loading'
 import CustomLink from '@ors/components/ui/Link/Link'
 import { PageHeading } from '@ors/components/ui/Heading/Heading'
 import {
@@ -10,530 +9,328 @@ import {
   SubmitButton,
 } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import PermissionsContext from '@ors/contexts/PermissionsContext'
+import { PCRStatusLegend, PCRViewToggle } from './ListingHelperComponents'
 import PCRBulkExtractionModal from './PCRBulkExtractionModal'
 import PCRFiltersSelectedOpts from './PCRFiltersSelectedOpts'
 import PCRSubmissionLog from './PCRSubmissionLog'
-import PCRStatusLegend from './PCRStatusLegend'
 import PCRFilters from './PCRFilters'
 import PCRTable from './PCRTable'
-import { getPcrHiddenFilters } from '../utils'
 import {
+  PCR_LISTING_STORAGE_KEY,
+  LOG_TAB,
+  pcrTabs,
+  listingViews,
+  logViews,
+  initialFilters,
+} from '../constants'
+import {
+  PCRViewType,
   PCRListingViewType,
-  PCRFiltersViewType,
   PCRLogViewType,
+  SelectedRowType,
 } from '../interfaces'
 import {
-  initialFilters,
-  PCR_LISTING_STORAGE_KEY,
-  pcrStatusesByView,
-  booleanFieldsOpts,
-} from '../constants'
+  getInitialState,
+  getStatusParam,
+  getParams,
+  getStatusKey,
+  isStatusAllowedInView,
+  keepAllowedStatuses,
+} from './listingUtils'
 import { useGetPCRSubmissionLog } from '../hooks/useGetPCRSubmissionLog'
 import { useGetPCRProjects } from '../hooks/useGetPCRProjects'
 import { useGetPcrFilters } from '../hooks/useGetPcrFilters'
-import { loadLocalStorage, updateLocalStorage } from '@ors/storage'
 import { formatApiUrl, removeEmptyValues } from '@ors/helpers'
+import { updateLocalStorage } from '@ors/storage'
 
-import { filter, includes, map, mapValues, omit, upperFirst } from 'lodash'
-import { ToggleButtonGroup, ToggleButton, Tabs, Tab } from '@mui/material'
-
-const listingViews: PCRListingViewType[] = ['projects', 'drafts', 'completed']
-const logViews: { id: PCRLogViewType; label: string }[] = [
-  { id: 'all', label: 'View all' },
-  { id: 'drafts', label: 'Drafts' },
-  { id: 'completed', label: 'Completed' },
-]
-
-const getLogStatusView = (logView: PCRLogViewType): PCRFiltersViewType =>
-  logView === 'all' ? 'log' : logView
-
-const getLogStatusKey = (logView: PCRLogViewType) => `log_${logView}`
-
-const notStoredFilters = ['offset', 'limit', 'pcr_submitted']
-
-const getPcrSubmittedOpt = (view: PCRListingViewType) =>
-  view === 'projects' ? booleanFieldsOpts[1] : booleanFieldsOpts[0]
-
-const getOrdering = (view: PCRFiltersViewType) =>
-  view === 'projects'
-    ? '-pcr_due'
-    : view === 'log'
-      ? '-created_at'
-      : 'umbrella_code'
-
-const isViewPcrStatus = (view: PCRFiltersViewType, status: string) =>
-  includes(pcrStatusesByView[view], status)
-
-const getPcrStatusParam = (
-  view: PCRFiltersViewType,
-  value: string | string[],
-) => {
-  if (view === 'projects') {
-    return ''
-  }
-
-  const statuses = filter(
-    Array.isArray(value) ? value : (value ?? '').split(','),
-    (status) => isViewPcrStatus(view, status),
-  )
-
-  return (statuses.length > 0 ? statuses : pcrStatusesByView[view]).join(',')
-}
-
-const getParams = (
-  filters: Record<string, any>,
-  view: PCRFiltersViewType,
-  statusView: PCRFiltersViewType = view,
-) => {
-  const hiddenFilters = getPcrHiddenFilters(view)
-
-  const params: Record<string, any> = {
-    ...mapValues(
-      omit(filters, notStoredFilters) as Record<string, any>,
-      (value: any, field: string) =>
-        hiddenFilters.includes(field)
-          ? ''
-          : Array.isArray(value)
-            ? value.map((item: any) => item.id).join(',')
-            : value,
-    ),
-    ...initialFilters,
-    pcr_submitted: view === 'log' ? '' : getPcrSubmittedOpt(view).id,
-    ordering: getOrdering(view),
-  }
-
-  return {
-    ...params,
-    pcr_status: getPcrStatusParam(statusView, params.pcr_status),
-  }
-}
-
-const keepViewPcrStatuses = (
-  filters: Record<string, any>,
-  view: PCRFiltersViewType,
-) => ({
-  ...filters,
-  pcr_status: filter(filters.pcr_status, ({ id }) => isViewPcrStatus(view, id)),
-})
-
-const LOG_TAB = 1
-
-const getInitialState = () => {
-  const stored = loadLocalStorage(PCR_LISTING_STORAGE_KEY) ?? {}
-
-  const view: PCRListingViewType = includes(listingViews, stored.view)
-    ? stored.view
-    : 'projects'
-  const logView: PCRLogViewType = includes(map(logViews, 'id'), stored.logView)
-    ? stored.logView
-    : 'all'
-  const logStatusView = getLogStatusView(logView)
-  const pcrStatuses: Record<string, any[]> = stored.pcrStatuses ?? {}
-
-  const storedFilters = {
-    ...omit(stored.filters ?? {}, notStoredFilters),
-    ...initialFilters,
-    pcr_submitted: [getPcrSubmittedOpt(view)],
-  }
-
-  const isLogTab = stored.activeTab === LOG_TAB
-
-  const submissionsFilters = keepViewPcrStatuses(
-    isLogTab
-      ? { ...storedFilters, pcr_status: pcrStatuses[view] ?? [] }
-      : storedFilters,
-    view,
-  )
-  const logFilters = keepViewPcrStatuses(
-    isLogTab
-      ? storedFilters
-      : {
-          ...storedFilters,
-          pcr_status: pcrStatuses[getLogStatusKey(logView)] ?? [],
-        },
-    logStatusView,
-  )
-
-  return {
-    view,
-    activeTab: isLogTab ? LOG_TAB : 0,
-    isLogTab,
-    logView,
-    pcrStatuses,
-    filters: isLogTab ? logFilters : submissionsFilters,
-    params: getParams(submissionsFilters, view),
-    logParams: getParams(logFilters, 'log', logStatusView),
-  }
-}
+import { filter, keys, map, omit } from 'lodash'
+import { Tabs, Tab } from '@mui/material'
 
 const PCRListingWrapper = () => {
-  const form = useRef<any>()
+  const form = useRef<HTMLFormElement>(null)
 
   const { canEditPCR } = useContext(PermissionsContext)
 
   const [initialState] = useState(getInitialState)
   const [activeTab, setActiveTab] = useState(initialState.activeTab)
-  const [view, setView] = useState<PCRListingViewType>(initialState.view)
-  const [logView, setLogView] = useState<PCRLogViewType>(initialState.logView)
-  const [projectId, setProjectId] = useState<number | null>(null)
-  const [pcrId, setPcrId] = useState<number | null>(null)
-  const [pcrEditable, setPcrEditable] = useState(false)
-  const [isBulkExtractionOpen, setIsBulkExtractionOpen] = useState(false)
-  const [filters, setFilters] = useState(initialState.filters)
+  const [listingView, setListingView] = useState(initialState.listingView)
+  const [logView, setLogView] = useState(initialState.logView)
   const [pcrStatuses, setPcrStatuses] = useState(initialState.pcrStatuses)
-
-  const key = useMemo(() => JSON.stringify(filters), [filters])
+  const [filters, setFilters] = useState(initialState.filters)
+  const [selectedRow, setSelectedRow] = useState<SelectedRowType | null>(null)
+  const [isExtractionModalOpen, setIsExtractionModalOpen] = useState(false)
 
   useEffect(() => {
     updateLocalStorage(PCR_LISTING_STORAGE_KEY, {
-      view,
-      logView,
       activeTab,
-      filters: omit(filters, notStoredFilters),
+      listingView,
+      logView,
       pcrStatuses,
+      filters: omit(filters, keys(initialFilters)),
     })
-  }, [view, logView, activeTab, filters, pcrStatuses])
+  }, [activeTab, listingView, logView, pcrStatuses, filters])
 
-  const pcrProjects = useGetPCRProjects(initialState.params)
-  const { loading, setParams, params, count } = pcrProjects
+  const pcrProjects = useGetPCRProjects(
+    initialState.listingParams,
+    !initialState.isLogTab,
+  )
 
-  const submissionLog = useGetPCRSubmissionLog(
+  const pcrSubmissionLog = useGetPCRSubmissionLog(
     initialState.logParams,
     initialState.isLogTab,
   )
 
+  const { data: filterOptions, setParams: setParamsFilters } = useGetPcrFilters(
+    initialState.isLogTab ? initialState.logParams : initialState.listingParams,
+  )
+
   const isLogTab = activeTab === LOG_TAB
-  const filtersView: PCRFiltersViewType = isLogTab ? 'log' : view
-  const logStatusView = getLogStatusView(logView)
-  const statusView = isLogTab ? logStatusView : view
+  const activeView = isLogTab ? logView : listingView
 
-  const exportLogUrl = formatApiUrl(
-    `api/pcr-metaprojects/export_submission_log/?${new URLSearchParams(
-      removeEmptyValues(omit(submissionLog.params, ['limit', 'offset'])),
-    )}`,
-  )
-
-  const pcrFilters = useGetPcrFilters(
-    initialState.isLogTab ? initialState.logParams : initialState.params,
-  )
-  const { data: filterOptions, setParams: setParamsFilters } = pcrFilters
-
-  const fieldToOptionsMapping: Record<string, any[]> = {
+  const optionsByField = {
+    status: filterOptions?.status ?? [],
+    pcr_status: filter(filterOptions?.pcr_status, ({ id }) =>
+      isStatusAllowedInView(activeView, id),
+    ),
     country: filterOptions?.country ?? [],
     lead_agency: filterOptions?.lead_agency ?? [],
     cluster: filterOptions?.cluster ?? [],
     project_type: filterOptions?.project_type ?? [],
     sector: filterOptions?.sector ?? [],
     category: filterOptions?.category ?? [],
-    status: filterOptions?.status ?? [],
-    pcr_status: filter(filterOptions?.pcr_status, ({ id }) =>
-      isViewPcrStatus(statusView, id),
-    ),
     pcr_due: filterOptions?.pcr_due ?? [],
     ad_hoc_pcr: filterOptions?.ad_hoc_pcr ?? [],
     pcr_submission_year: filterOptions?.pcr_submission_year ?? [],
   }
 
-  const handleFilterChange = (newFilters: { [key: string]: any }) => {
-    setFilters((filters) => ({ ...filters, ...newFilters }))
+  const handleFilterChange = (updatedFilters: Record<string, any>) => {
+    setFilters((filters) => ({ ...filters, ...updatedFilters }))
   }
 
-  const handleParamsChange = (
-    params: { [key: string]: any },
-    crtView: PCRFiltersViewType = filtersView,
-    crtStatusView: PCRFiltersViewType = crtView === 'log'
-      ? logStatusView
-      : crtView,
-  ) => {
-    const formattedParams =
+  const applyParams = (params: Record<string, any>, isLog = isLogTab) => {
+    if (isLog) {
+      pcrSubmissionLog.setParams(params)
+    } else {
+      pcrProjects.setParams(params)
+    }
+
+    setParamsFilters(params)
+  }
+
+  const handleParamsChange = (params: Record<string, any>) =>
+    applyParams(
       'pcr_status' in params
         ? {
             ...params,
-            pcr_status: getPcrStatusParam(crtStatusView, params.pcr_status),
+            pcr_status: getStatusParam(activeView, params.pcr_status),
           }
-        : params
-
-    if (crtView === 'log') {
-      submissionLog.setParams(formattedParams)
-    } else {
-      setParams(formattedParams)
-    }
-    setParamsFilters(formattedParams)
-  }
+        : params,
+    )
 
   const filtersProps = {
     form,
     filters,
-    fieldToOptionsMapping,
+    optionsByField,
     handleFilterChange,
     handleParamsChange,
   }
 
-  const handleChangeViewSelector = (value: PCRListingViewType) => {
-    setView(value)
-    setProjectId(null)
-    setPcrId(null)
-    setPcrEditable(false)
-
+  const updateViewFilters = (view: PCRViewType, isLog: boolean) => {
     const updatedPcrStatuses = {
       ...pcrStatuses,
-      [view]: filters.pcr_status ?? [],
+      [getStatusKey(activeView, isLogTab)]: filters.pcr_status ?? [],
     }
-    const viewFilters = keepViewPcrStatuses(
-      { ...filters, pcr_status: updatedPcrStatuses[value] ?? [] },
-      value,
+
+    const viewFilters = keepAllowedStatuses(
+      {
+        ...filters,
+        pcr_status: updatedPcrStatuses[getStatusKey(view, isLog)] ?? [],
+      },
+      view,
     )
 
     setPcrStatuses(updatedPcrStatuses)
+    handleFilterChange({ pcr_status: viewFilters.pcr_status })
 
-    handleFilterChange({
-      pcr_submitted: [getPcrSubmittedOpt(value)],
-      pcr_status: viewFilters.pcr_status,
-    })
-    handleParamsChange(getParams(viewFilters, value), value)
+    return viewFilters
   }
 
   const handleChangeTab = (tab: number) => {
-    const updatedPcrStatuses = {
-      ...pcrStatuses,
-      [isLogTab ? getLogStatusKey(logView) : view]: filters.pcr_status ?? [],
-    }
+    const isLog = tab === LOG_TAB
+    const view = isLog ? logView : listingView
 
-    setPcrStatuses(updatedPcrStatuses)
     setActiveTab(tab)
 
-    if (tab === LOG_TAB) {
-      const viewFilters = keepViewPcrStatuses(
-        {
-          ...filters,
-          pcr_status: updatedPcrStatuses[getLogStatusKey(logView)] ?? [],
-        },
-        logStatusView,
-      )
+    const viewFilters = updateViewFilters(view, isLog)
+    const params = getParams(viewFilters, view, isLog)
 
-      const logParams: Record<string, any> = getParams(
-        viewFilters,
-        'log',
-        logStatusView,
-      )
-
-      handleFilterChange({ pcr_status: viewFilters.pcr_status })
-
-      submissionLog.setApiSettings((prev) => ({
+    if (isLog) {
+      pcrSubmissionLog.setApiSettings((prev) => ({
         ...prev,
         options: {
           ...prev.options,
           triggerIf: true,
           params: {
-            ...logParams,
-            ordering: prev.options?.params?.ordering ?? logParams.ordering,
+            ...params,
+            ordering: prev.options?.params?.ordering ?? params.ordering,
           },
         },
       }))
 
-      setParamsFilters(logParams)
+      setParamsFilters(params)
     } else {
-      const viewFilters = keepViewPcrStatuses(
-        { ...filters, pcr_status: updatedPcrStatuses[view] ?? [] },
-        view,
-      )
+      pcrProjects.setApiSettings((prev) => ({
+        ...prev,
+        options: { ...prev.options, triggerIf: true },
+      }))
 
-      handleFilterChange({ pcr_status: viewFilters.pcr_status })
-      handleParamsChange(getParams(viewFilters, view), view)
+      applyParams(params, false)
     }
+  }
+
+  const handleChangeListingView = (value: PCRListingViewType) => {
+    setListingView(value)
+    setSelectedRow(null)
+
+    const viewFilters = updateViewFilters(value, false)
+    applyParams(getParams(viewFilters, value), false)
   }
 
   const handleChangeLogView = (value: PCRLogViewType) => {
-    const crtStatusView = getLogStatusView(value)
-
-    const updatedPcrStatuses = {
-      ...pcrStatuses,
-      [getLogStatusKey(logView)]: filters.pcr_status ?? [],
-    }
-    const viewFilters = keepViewPcrStatuses(
-      {
-        ...filters,
-        pcr_status: updatedPcrStatuses[getLogStatusKey(value)] ?? [],
-      },
-      crtStatusView,
-    )
-
-    setPcrStatuses(updatedPcrStatuses)
     setLogView(value)
 
-    handleFilterChange({ pcr_status: viewFilters.pcr_status })
-    handleParamsChange(
+    const viewFilters = updateViewFilters(value, true)
+    applyParams(
       {
-        pcr_status: map(viewFilters.pcr_status, 'id').join(','),
+        pcr_status: getStatusParam(value, map(viewFilters.pcr_status, 'id')),
         offset: 0,
       },
-      'log',
-      crtStatusView,
+      true,
     )
   }
 
+  const listingButtons =
+    listingView === 'projects' ? (
+      <CreateButton
+        title="Raise a PCR"
+        href={`/pcr/${selectedRow?.metaprojectId}/create`}
+        isDisabled={!canEditPCR || !selectedRow || !!selectedRow.pcrId}
+        className="!mb-0"
+      />
+    ) : (
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton
+          title="Bulk extraction"
+          onSubmit={() => setIsExtractionModalOpen(true)}
+          isDisabled={pcrProjects.loading || !pcrProjects.count}
+          className="h-10 text-lg disabled:border-0"
+        />
+        <CreateButton
+          title="Edit PCR"
+          href={`/pcr/${selectedRow?.metaprojectId}/${selectedRow?.pcrId}/edit`}
+          isDisabled={!selectedRow?.editable || !selectedRow.pcrId}
+          className="!mb-0"
+        />
+      </div>
+    )
+
+  const exportLogParams = removeEmptyValues(
+    omit(pcrSubmissionLog.params, keys(initialFilters)),
+  )
+  const exportLogUrl = formatApiUrl(
+    `api/pcr-metaprojects/export_submission_log/?${new URLSearchParams(exportLogParams)}`,
+  )
+
+  const exportSubmissionLogButton = (
+    <CustomLink
+      className="h-10 py-2 text-lg"
+      href={exportLogUrl}
+      disabled={pcrSubmissionLog.loading || !pcrSubmissionLog.count}
+      variant="contained"
+      color="secondary"
+      button
+    >
+      Export
+    </CustomLink>
+  )
+
   return (
     <>
-      <Loading
-        className="!fixed bg-action-disabledBackground"
-        active={loading}
-      />
       <HeaderTitle>
         <div className="flex flex-wrap justify-between gap-3">
           <div>
             <RedirectBackButton />
             <PageHeading>Project Completion Reports</PageHeading>
           </div>
-          <div className="ml-auto mt-auto flex flex-wrap items-center gap-3">
-            {isLogTab ? (
-              <CustomLink
-                className="h-10 min-w-[6.25rem] text-nowrap px-4 py-2 text-lg uppercase"
-                href={exportLogUrl}
-                disabled={submissionLog.loading || !submissionLog.count}
-                variant="contained"
-                color="secondary"
-                button
-              >
-                Export
-              </CustomLink>
-            ) : (
-              <>
-                {view !== 'projects' && (
-                  <SubmitButton
-                    title="Bulk extraction"
-                    onSubmit={() => setIsBulkExtractionOpen(true)}
-                    isDisabled={loading || !count}
-                    className="!h-10 !text-lg"
-                  />
-                )}
-                {view === 'projects' ? (
-                  <CustomLink
-                    className="h-10 min-w-[6.25rem] text-nowrap px-4 py-2 text-lg uppercase"
-                    href={`/pcr/${projectId}/create`}
-                    disabled={!canEditPCR || !projectId || !!pcrId}
-                    variant="contained"
-                    color="secondary"
-                    button
-                  >
-                    Raise a PCR
-                  </CustomLink>
-                ) : (
-                  <CreateButton
-                    title="Edit PCR"
-                    href={`/pcr/${projectId}/${pcrId}/edit`}
-                    isDisabled={!pcrEditable || !projectId || !pcrId}
-                    className="!mb-0"
-                  />
-                )}
-              </>
-            )}
+          <div className="ml-auto mt-auto flex">
+            {isLogTab ? exportSubmissionLogButton : listingButtons}
           </div>
         </div>
       </HeaderTitle>
-      {isBulkExtractionOpen && (
-        <PCRBulkExtractionModal
-          open={isBulkExtractionOpen}
-          onClose={() => setIsBulkExtractionOpen(false)}
-          params={params}
-          pcrCount={count ?? 0}
-        />
-      )}
-      <div className="flex flex-col gap-6" key={key}>
+      <div
+        key={`${listingView}-${logView}-${JSON.stringify(filters)}`}
+        className="flex flex-col gap-6"
+      >
         <div className="flex flex-col gap-2.5">
           <div className="flex flex-col justify-between gap-4 md:flex-row">
-            <PCRFilters {...filtersProps} view={filtersView} />
+            <PCRFilters view={activeView} {...filtersProps} />
             {isLogTab ? (
-              <ToggleButtonGroup
-                aria-label="PCR submissions log view"
-                className="shrink-0 self-start"
+              <PCRViewToggle
+                ariaLabel="PCR submissions log view"
                 value={logView}
-                exclusive
-                onChange={(_, value: PCRLogViewType | null) => {
-                  if (value) {
-                    handleChangeLogView(value)
-                  }
-                }}
-              >
-                {map(logViews, ({ id, label }) => (
-                  <ToggleButton
-                    key={id}
-                    value={id}
-                    className="h-[2.25rem] whitespace-nowrap rounded-none border-primary bg-white px-4 text-base normal-case tracking-wide text-primary first:rounded-l-lg last:rounded-r-lg"
-                    classes={{ selected: '!bg-primary !text-mlfs-hlYellow' }}
-                  >
-                    {label}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
+                options={logViews}
+                onChange={handleChangeLogView}
+              />
             ) : (
-              <ToggleButtonGroup
-                aria-label="PCR listing view"
-                className="shrink-0 self-start"
-                value={view}
-                exclusive
-                onChange={(_, value: PCRListingViewType | null) => {
-                  if (value) {
-                    handleChangeViewSelector(value)
-                  }
-                }}
-              >
-                {map(listingViews, (crtView) => (
-                  <ToggleButton
-                    key={crtView}
-                    value={crtView}
-                    className="h-[2.25rem] whitespace-nowrap rounded-none border-primary bg-white px-4 text-base normal-case tracking-wide text-primary first:rounded-l-lg last:rounded-r-lg"
-                    classes={{ selected: '!bg-primary !text-mlfs-hlYellow' }}
-                  >
-                    {upperFirst(crtView)}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
+              <PCRViewToggle
+                ariaLabel="PCR listing view"
+                value={listingView}
+                options={listingViews}
+                onChange={handleChangeListingView}
+              />
             )}
           </div>
-          <PCRFiltersSelectedOpts {...filtersProps} view={filtersView} />
+          <PCRFiltersSelectedOpts view={activeView} {...filtersProps} />
         </div>
         <div>
-          <div className="flex flex-col-reverse gap-2 border-0 border-b border-solid border-primary md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col-reverse gap-2 border-0 border-b border-solid border-primary md:flex-row md:items-end">
             <Tabs
-              aria-label="PCR listing tabs"
-              className="sectionsTabs pcrTabs md:min-w-0 md:flex-1"
+              aria-label="PCR tabs"
+              className="sectionsTabs md:flex-1"
               variant="scrollable"
               scrollButtons="auto"
               allowScrollButtonsMobile
-              TabIndicatorProps={{
-                className: 'h-0',
-                style: { transitionDuration: '150ms' },
-              }}
+              TabIndicatorProps={{ className: 'h-0' }}
               value={activeTab}
               onChange={(_, newValue) => handleChangeTab(newValue)}
             >
-              {map(['Submissions', 'Submissions Log'], (label) => (
-                <Tab key={label} aria-controls={label} label={label} />
+              {map(pcrTabs, (label) => (
+                <Tab key={label} label={label} />
               ))}
             </Tabs>
-            {(isLogTab || view !== 'projects') && (
-              <div className="pb-2 md:shrink-0">
-                <PCRStatusLegend />
-              </div>
-            )}
+            {(isLogTab || listingView !== 'projects') && <PCRStatusLegend />}
           </div>
           {isLogTab ? (
-            <PCRSubmissionLog submissionLog={submissionLog} />
+            <PCRSubmissionLog submissionLog={pcrSubmissionLog} />
           ) : (
             <PCRTable
+              view={listingView}
               {...{
                 pcrProjects,
-                projectId,
-                setProjectId,
-                setPcrId,
-                setPcrEditable,
-                filters,
-                view,
+                selectedRow,
+                setSelectedRow,
               }}
             />
           )}
         </div>
       </div>
+      {isExtractionModalOpen && (
+        <PCRBulkExtractionModal
+          params={pcrProjects.params}
+          totalCount={pcrProjects.count ?? 0}
+          onClose={() => setIsExtractionModalOpen(false)}
+        />
+      )}
     </>
   )
 }

@@ -1,5 +1,3 @@
-import Base from '@ors/registry'
-
 export type ApiProjectSettings = {
   project_submission_notifications_enabled: boolean
   project_submission_notifications_emails: string

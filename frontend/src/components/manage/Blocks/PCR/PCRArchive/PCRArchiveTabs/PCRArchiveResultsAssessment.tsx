@@ -36,13 +36,11 @@ const PCRArchiveResultsAssessment = ({ pcr }: { pcr: ArchivePCRResponse }) => {
         <div className="flex flex-col border-0 border-t border-solid border-[#e5e7eb] bg-white p-6">
           {activitiesData.length > 0 ? (
             <TableContainer component={Paper} className="PcrViewTableContainer">
-              <Table stickyHeader className="PcrViewTable">
+              <Table stickyHeader className="PcrViewTable min-w-[1000px]">
                 <TableHead>
                   <TableRow>
                     <TableCell>#</TableCell>
-                    <TableCell className="NameColumn">
-                      Type of activity
-                    </TableCell>
+                    <TableCell>Type of activity</TableCell>
                     <TableCell>{pcrFieldsMapping.sector}</TableCell>
                     <TableCell>Sector type</TableCell>
                     <TableCell>{pcrFieldsMapping.planned_output}</TableCell>

@@ -49,10 +49,9 @@ const listingParams = {
 const renderModal = () =>
   render(
     <PCRBulkExtractionModal
-      open
       onClose={vi.fn()}
       params={listingParams}
-      pcrCount={3}
+      totalCount={3}
     />,
   )
 

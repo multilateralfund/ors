@@ -78,15 +78,13 @@ const PCRResultsAssessment = () => {
             {activitiesData.length > 0 ? (
               <TableContainer
                 component={Paper}
-                className="PcrViewTableContainer w-0 min-w-full"
+                className="PcrViewTableContainer"
               >
-                <Table stickyHeader className="PcrViewTable !min-w-[1000px]">
+                <Table stickyHeader className="PcrViewTable min-w-[1000px]">
                   <TableHead>
                     <TableRow>
                       <TableCell>#</TableCell>
-                      <TableCell className="NameColumn">
-                        {pcrFieldsMapping.activity_title}
-                      </TableCell>
+                      <TableCell>{pcrFieldsMapping.activity_title}</TableCell>
                       <TableCell>{pcrFieldsMapping.planned_output}</TableCell>
                       <TableCell>
                         {pcrFieldsMapping.actual_activity_output}

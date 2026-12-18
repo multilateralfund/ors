@@ -15,7 +15,7 @@ import { map, omit } from 'lodash'
 const ManagePCRsFiltersSelectedOpts = ({
   form,
   filters,
-  fieldToOptionsMapping,
+  optionsByField,
   handleFilterChange,
   handleParamsChange,
 }: PCRFiltersProps) => {
@@ -26,27 +26,27 @@ const ManagePCRsFiltersSelectedOpts = ({
 
   const filterSelectedOpts = [
     {
-      entities: formatEntity(fieldToOptionsMapping.region),
+      entities: formatEntity(optionsByField.region),
       entityIdentifier: 'region_id',
     },
     {
-      entities: formatEntity(fieldToOptionsMapping.country),
+      entities: formatEntity(optionsByField.country),
       entityIdentifier: 'country_id',
     },
     {
-      entities: formatEntity(fieldToOptionsMapping.lead_agency),
+      entities: formatEntity(optionsByField.lead_agency),
       entityIdentifier: 'lead_agency_id',
     },
     {
-      entities: formatEntity(fieldToOptionsMapping.cluster),
+      entities: formatEntity(optionsByField.cluster),
       entityIdentifier: 'cluster_id',
     },
     {
-      entities: formatEntity(fieldToOptionsMapping.category),
+      entities: formatEntity(optionsByField.category),
       entityIdentifier: 'category',
     },
     {
-      entities: formatEntity(fieldToOptionsMapping.completed_only),
+      entities: formatEntity(optionsByField.completed_only),
       entityIdentifier: 'completed_only',
     },
   ]

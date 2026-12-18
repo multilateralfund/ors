@@ -8,7 +8,7 @@ import usePageTitle from '@ors/hooks/usePageTitle'
 import { Redirect } from 'wouter'
 
 export default function PCRListing() {
-  usePageTitle('PCR projects listing')
+  usePageTitle('PCR listing')
 
   const { canViewPCR } = useContext(PermissionsContext)
 

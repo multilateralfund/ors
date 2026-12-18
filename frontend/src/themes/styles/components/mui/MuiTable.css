@@ -50,22 +50,12 @@
 }
 
 .PcrViewTableContainer {
-  @apply overflow-auto !rounded border border-solid border-[#e5e7eb] shadow-none;
+  @apply w-0 min-w-full;
 }
 
 .PcrViewTable {
-  @apply min-w-full;
-
-  .MuiTableCell-root {
-    @apply border-0 border-b border-r border-solid border-[#e5e7eb] px-2 py-3 align-top text-lg;
-  }
-
   .MuiTableHead-root .MuiTableCell-root {
     @apply bg-[#edf1f4] font-bold text-primary;
-  }
-
-  .MuiTableCell-root:last-child {
-    @apply border-r-0;
   }
 
   .MuiTableBody-root .MuiTableRow-root:last-child .MuiTableCell-root {
@@ -76,7 +66,15 @@
     @apply min-w-12;
   }
 
-  .NameColumn {
-    @apply font-semibold text-primary;
+  .MuiTableCell-root {
+    @apply border-0 border-b border-r border-solid border-[#e5e7eb] px-2 py-3 align-top text-lg;
+
+    &.NameColumn {
+      @apply font-semibold text-primary;
+    }
+
+    &:last-child {
+      @apply border-r-0;
+    }
   }
 }

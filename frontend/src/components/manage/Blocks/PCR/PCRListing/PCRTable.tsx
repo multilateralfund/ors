@@ -1,6 +1,7 @@
-import { useContext, useMemo, useRef } from 'react'
+import { useContext, useMemo } from 'react'
 
 import ViewTable from '@ors/components/manage/Form/ViewTable'
+import Loading from '@ors/components/theme/Loading/Loading'
 import {
   getPaginationPageSize,
   getPaginationSelectorOpts,
@@ -10,88 +11,81 @@ import getColumnDefs from './schema'
 import { PCRTableProps } from '../interfaces'
 
 const PCRTable = ({
-  pcrProjects,
-  projectId,
-  setProjectId,
-  setPcrId,
-  setPcrEditable,
-  filters,
   view,
+  pcrProjects,
+  selectedRow,
+  setSelectedRow,
 }: PCRTableProps) => {
-  const gridRef = useRef(null)
-
   const { canEditPCR } = useContext(PermissionsContext)
 
-  const { results = [], loading, loaded, count, setParams } = pcrProjects
-
-  const paginationPageSize = getPaginationPageSize(count, 50)
-  const paginationPageSizeSelectorOpts = getPaginationSelectorOpts(count, 200)
+  const { results = [], count, loading, loaded, setParams } = pcrProjects
 
   const pcrProjectsData = useMemo(
     () =>
-      results.map((metaproject) => {
-        const projects = [...metaproject.projects]
-
-        return {
-          ...metaproject,
-          projects,
-          isMetaproject: true,
-          isExpanded: false,
-          metaprojectId: metaproject.id,
-          ...(metaproject.type === 'Multi-year agreement'
-            ? { title: metaproject.umbrella_code ?? 'N/A' }
-            : { ...projects[0] }),
-        }
-      }),
+      results.map((metaproject) => ({
+        ...metaproject,
+        metaprojectId: metaproject.id,
+        isMetaproject: true,
+        isExpanded: false,
+        ...(metaproject.type === 'Multi-year agreement'
+          ? { title: metaproject.umbrella_code ?? 'N/A' }
+          : metaproject.projects[0]),
+      })),
     [results],
   )
 
   const { defaultColDef, columnDefs } = getColumnDefs(
-    pcrProjectsData,
-    projectId,
-    setProjectId,
-    setPcrId,
-    setPcrEditable,
     view,
     canEditPCR,
+    selectedRow,
+    setSelectedRow,
   )
 
+  const paginationPageSize = getPaginationPageSize(count, 50)
+  const paginationPageSizeSelectorOpts = getPaginationSelectorOpts(count, 200)
+
   return (
-    loaded && (
-      <ViewTable
-        gridRef={gridRef}
-        key={JSON.stringify(filters)}
-        getRowId={(params) =>
-          `${params.data.isMetaproject ? 'metaproject' : 'project'}-${params.data.id}`
-        }
-        rowClassRules={{
-          'pcr-metaproject': (params) => params.data.isMetaproject,
-          'pcr-expanded-metaproject': (params) => params.data.isExpanded,
-        }}
-        domLayout="normal"
-        className="projects-table pcr-listing"
-        rowData={pcrProjectsData}
-        rowCount={count}
-        rowBuffer={100}
-        rowsVisible={90}
-        tooltipShowDelay={200}
-        components={{
-          agColumnHeader: undefined,
-          agTextCellRenderer: undefined,
-        }}
-        suppressScrollOnNewData={true}
-        resizeGridOnRowUpdate={true}
-        enablePagination={true}
-        paginationPageSizeSelector={paginationPageSizeSelectorOpts}
-        onPaginationChanged={({ page, rowsPerPage }) => {
-          setParams({
-            limit: rowsPerPage,
-            offset: page * rowsPerPage,
-          })
-        }}
-        {...{ defaultColDef, columnDefs, loaded, loading, paginationPageSize }}
+    <>
+      <Loading
+        className="!fixed bg-action-disabledBackground"
+        active={loading}
       />
-    )
+      {loaded && (
+        <ViewTable
+          domLayout="normal"
+          className="projects-table pcr-listing"
+          rowClassRules={{
+            'pcr-metaproject': (params) => params.data.isMetaproject,
+            'pcr-expanded-metaproject': (params) => params.data.isExpanded,
+          }}
+          getRowId={(params) =>
+            `${params.data.isMetaproject ? 'metaproject' : 'project'}-${params.data.id}`
+          }
+          rowData={pcrProjectsData}
+          rowCount={count}
+          rowBuffer={100}
+          rowsVisible={90}
+          tooltipShowDelay={200}
+          components={{
+            agColumnHeader: undefined,
+            agTextCellRenderer: undefined,
+          }}
+          suppressScrollOnNewData
+          resizeGridOnRowUpdate
+          enablePagination
+          paginationPageSizeSelector={paginationPageSizeSelectorOpts}
+          onPaginationChanged={({ page, rowsPerPage }) => {
+            setParams({ limit: rowsPerPage, offset: page * rowsPerPage })
+          }}
+          {...{
+            defaultColDef,
+            columnDefs,
+            loading,
+            paginationPageSize,
+          }}
+        />
+      )}
+    </>
   )
 }
 

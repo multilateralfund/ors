@@ -1,34 +1,42 @@
 import { Dispatch, SetStateAction, RefObject } from 'react'
 
 import { useGetPCRProjects } from './hooks/useGetPCRProjects'
-import { PCRMetaProjectType } from '@ors/types/api_projects'
 
-export type PCRUpdatedMetaproject = PCRMetaProjectType & {
-  isMetaproject: boolean
-  isExpanded: boolean
+export type PCRListingViewType = 'projects' | 'drafts' | 'completed'
+export type PCRLogViewType = 'all' | 'drafts' | 'completed'
+export type PCRViewType = PCRListingViewType | PCRLogViewType
+
+export type SelectedRowType = {
   metaprojectId: number
+  pcrId: number | null
+  editable: boolean
 }
 
-export type PCRLogViewType = 'all' | 'drafts' | 'completed'
-export type PCRListingViewType = 'projects' | 'drafts' | 'completed'
-export type PCRFiltersViewType = PCRListingViewType | 'log'
-
 export type PCRTableProps = {
-  pcrProjects: ReturnType<typeof useGetPCRProjects>
-  projectId: number | null
-  setProjectId: (id: number | null) => void
-  setPcrId: (id: number | null) => void
-  setPcrEditable: (editable: boolean) => void
-  filters: Record<string, any>
   view: PCRListingViewType
+  pcrProjects: ReturnType<typeof useGetPCRProjects>
+  selectedRow: SelectedRowType | null
+  setSelectedRow: (row: SelectedRowType | null) => void
 }
 
 export type PCRFiltersProps = {
   form: RefObject<HTMLFormElement>
   filters: Record<string, any>
-  fieldToOptionsMapping: Record<string, any>
+  optionsByField: Record<string, any>
   handleFilterChange: (newFilters: { [key: string]: any }) => void
   handleParamsChange: (params: { [key: string]: any }) => void
+}
+
+export type PCRSelectFilterProps = Pick<
+  PCRFiltersProps,
+  'filters' | 'optionsByField' | 'handleFilterChange' | 'handleParamsChange'
+> & { field: string; filtersByValue: string[] }
+
+export type PCRViewToggleProps<T extends PCRViewType> = {
+  ariaLabel: string
+  value: T
+  options: { id: T; label: string }[]
+  onChange: (value: T) => void
 }
 
 export interface PCRImpactIndicatorType {
