@@ -195,10 +195,13 @@ def by_region(context: MetricContext) -> list[dict[str, Any]]:
         entry["funds_plus_psc"] = format_number(entry["funds_plus_psc"], 0, "$")
         entry["projects_by_code"] = format_number(entry["projects_by_code"])
         entry["projects_by_metacode"] = format_number(entry["projects_by_metacode"])
-        results_to_dict[entry["group"].lower().replace(":", "").replace(" ", "_")] = (
-            entry
-        )
+        results_to_dict[_region_key(entry["group"])] = entry
     return results_to_dict
+
+
+def _region_key(group: str) -> str:
+    """The API key of a region, e.g. "Region: Africa" -> "region_africa"."""
+    return group.lower().replace(":", "").replace(" ", "_")
 
 
 def _prepare_horizontal_bar_structure(
@@ -482,6 +485,48 @@ def funds_disbursed(context: MetricContext) -> dict[str, float] | None:
     return result
 
 
+# Colours for a slice with none of its own (a category added later), in order
+DONUT_RESERVE_COLORS = (
+    "var(--data-blue-300)",
+    "var(--data-purple-shade-1)",
+    "var(--data-orange-shade)",
+)
+
+
+def _donut(
+    label: str,
+    amounts: dict[str, float],
+    slices: tuple[tuple[str, str, str], ...],
+) -> dict[str, Any]:
+    """
+    One donut of US$ amounts, totalled over all its slices.
+
+    `slices` are the known (key, name, colour) in drawing order, a known key
+    without an amount is a zero slice. An amount with a key that isn't known is
+    drawn after them, named by its key, with the next reserve colour.
+    """
+    known = {key for key, _, _ in slices}
+    extra = [key for key in amounts if key not in known]
+    all_slices = list(slices) + [
+        (key, key, DONUT_RESERVE_COLORS[index % len(DONUT_RESERVE_COLORS)])
+        for index, key in enumerate(extra)
+    ]
+    return {
+        "label": label,
+        "total": format_number(sum(amounts.values()), 0, "$"),
+        "series": [
+            {
+                "key": key,
+                "name": name,
+                "value": amounts.get(key, 0.0),
+                "displayValue": format_number(amounts.get(key, 0.0), 0, "$"),
+                "color": color,
+            }
+            for key, name, color in all_slices
+        ],
+    }
+
+
 # The donut's slices, in drawing order. Not classified is a slice of its own so
 # that each donut's total is the whole portfolio, the same figure the portfolio
 # page quotes, rather than only the countries with an LVC status.
@@ -494,18 +539,76 @@ LVC_DONUT_SLICES = (
 
 def _lvc_donut(label: str, amounts: dict[str, float]) -> dict[str, Any]:
     """One donut: a slice per LVC component, totalled over all of them."""
+    return _donut(label, amounts, LVC_DONUT_SLICES)
+
+
+# By the by_region keys, in drawing order. Global is drawn as "Other".
+REGION_DONUT_SLICES = (
+    ("region_asia_and_the_pacific", "Asia and the Pacific", "#006C9A"),
+    (
+        "region_latin_america_and_the_caribbean",
+        "Latin America and the Caribbean",
+        "var(--mlf-blue)",
+    ),
+    ("region_africa", "Africa", "var(--data-orange)"),
+    ("region_europe_and_central_asia", "Europe and Central Asia", "var(--data-purple)"),
+    ("global", "Other", "var(--highlighter-yellow)"),
+)
+
+
+def regional_network_donut(context: MetricContext) -> dict[str, Any]:
+    """
+    Funds approved including PSC by region, the same figures as
+    by_region.<region>.funds_plus_psc (projects with no region are left out
+    there too).
+    """
+    amounts = {
+        _region_key(entry["group"]): entry["funds_plus_psc"]
+        for entry in grouped(
+            context.projects, lambda row: classify.region_bucket(row.project.country)
+        )
+    }
     return {
-        "label": label,
-        "total": format_number(sum(amounts.values()), 0, "$"),
-        "series": [
-            {
-                "name": name,
-                "value": amounts[component],
-                "displayValue": format_number(amounts[component], 0, "$"),
-                "color": color,
-            }
-            for component, name, color in LVC_DONUT_SLICES
-        ],
+        "type": "donut",
+        "title": "Regional network",
+        "subtitle": None,
+        "donuts": [_donut("Funds approved", amounts, REGION_DONUT_SLICES)],
+        "meta": {"currency": "USD"},
+    }
+
+
+# By the theme_<theme> metric keys, in drawing order
+THEME_DONUT_SLICES = (
+    ("theme_consumption", classify.THEME_CONSUMPTION, "#006C9A"),
+    ("theme_production", classify.THEME_PRODUCTION, "var(--mlf-blue)"),
+    ("theme_ee", classify.THEME_ENERGY_EFFICIENCY, "var(--data-orange)"),
+    ("theme_disposal", classify.THEME_DISPOSAL, "var(--data-purple)"),
+    ("theme_hfc23", classify.THEME_HFC23, "var(--highlighter-yellow)"),
+    (
+        "theme_is",
+        classify.THEME_INSTITUTIONAL_STRENGTHENING,
+        "var(--data-orange-tint-1)",
+    ),
+)
+
+
+def theme_donut(context: MetricContext) -> dict[str, Any]:
+    """
+    Funds approved by theme, the same figures as theme_<theme>_funds_approved
+    (these include PSC).
+    """
+    amounts = {
+        key: funds_pair(context.where(lambda row, name=name: row.theme == name))[
+            "funds_plus_psc"
+        ]
+        for key, name, _ in THEME_DONUT_SLICES
+    }
+    return {
+        "type": "donut",
+        "title": "By theme",
+        "subtitle": None,
+        "donuts": [_donut("Funds approved", amounts, THEME_DONUT_SLICES)],
+        "meta": {"currency": "USD"},
     }
 
 
@@ -1176,6 +1279,30 @@ FUND_METRICS: tuple[Metric, ...] = (
         db_source="DB-COMPUTABLE",
         src_model_field="Project.code by Region (Country.parent chain)",
         compute=by_region,
+    ),
+    Metric(
+        metric_id="regional_network_donut",
+        label="Regional network donut",
+        section="From global commitments to regional action",
+        kind=Kind.SERIES,
+        unit=Unit.USD,
+        disposition=Disposition.COMPUTE,
+        formula="by_region.<region>.funds_plus_psc, Global shown as Other",
+        db_source="DB-COMPUTABLE",
+        src_model_field="Project.total_fund + support_cost_psc by Region",
+        compute=regional_network_donut,
+    ),
+    Metric(
+        metric_id="theme_donut",
+        label="Funds approved by theme donut",
+        section="From global commitments to regional action",
+        kind=Kind.SERIES,
+        unit=Unit.USD,
+        disposition=Disposition.COMPUTE,
+        formula="theme_<theme>_funds_approved for the six themes",
+        db_source="DB-COMPUTABLE",
+        src_model_field="Project.total_fund + support_cost_psc by theme",
+        compute=theme_donut,
     ),
     Metric(
         metric_id="theme_consumption",

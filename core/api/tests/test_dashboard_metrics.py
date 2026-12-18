@@ -142,6 +142,8 @@ FUND_METRIC_IDS = frozenset(
         "countries_portfolio",
         "portfolio_projects_rounded",
         "by_region",
+        "regional_network_donut",
+        "theme_donut",
         "theme_consumption",
         "theme_consumption_number_of_projects",
         "theme_consumption_funds_approved",
@@ -677,6 +679,104 @@ class TestFundValues(BaseTest):
             "funds_disbursed": None,
         }
         assert metrics["funds_approved"]["value"]["funds_approved"] == 1000.0
+
+    @staticmethod
+    def donut_series(metric):
+        (donut,) = metric["value"]["donuts"]
+        return donut, {entry["key"]: entry for entry in donut["series"]}
+
+    def test_the_regional_network_donut_matches_the_region_table(
+        self, user, ongoing_status
+    ):
+        africa = CountryFactory(
+            name="Region: Africa", abbr="AFR", location_type=Country.LocationType.REGION
+        )
+        approved_project(
+            country=CountryFactory(name="Ghana", iso3="GHA", parent=africa),
+            status=ongoing_status,
+            total_fund=100,
+            support_cost_psc=10,
+        )
+        approved_project(
+            country=CountryFactory(
+                name="Global", abbr="GLO", location_type=Country.LocationType.REGION
+            ),
+            status=ongoing_status,
+            total_fund=200,
+            support_cost_psc=0,
+        )
+        # a region the colours don't know of: drawn last, with a reserve colour
+        approved_project(
+            country=CountryFactory(
+                name="Region: Antarctica",
+                abbr="ANT",
+                location_type=Country.LocationType.REGION,
+            ),
+            status=ongoing_status,
+            total_fund=50,
+            support_cost_psc=0,
+        )
+        # no region: left out, as in the region table
+        approved_project(
+            country=CountryFactory(name="Nowhere", iso3="NWH"),
+            status=ongoing_status,
+            total_fund=900,
+            support_cost_psc=0,
+        )
+
+        metrics = self.fund(user)
+        metric = metrics["regional_network_donut"]["value"]
+        assert metric["type"] == "donut"
+        assert metric["title"] == "Regional network"
+        donut, series = self.donut_series(metrics["regional_network_donut"])
+        assert [entry["key"] for entry in donut["series"]] == [
+            "region_asia_and_the_pacific",
+            "region_latin_america_and_the_caribbean",
+            "region_africa",
+            "region_europe_and_central_asia",
+            "global",
+            "region_antarctica",
+        ]
+        assert series["region_africa"]["value"] == 110
+        assert series["region_africa"]["color"] == "var(--data-orange)"
+        assert series["global"]["name"] == "Other"
+        assert series["global"]["value"] == 200
+        assert series["region_asia_and_the_pacific"]["value"] == 0
+        assert series["region_asia_and_the_pacific"]["color"] == "#006C9A"
+        assert series["region_antarctica"]["color"] == "var(--data-blue-300)"
+        assert donut["total"] == "$360"
+        for key, region in metrics["by_region"]["value"].items():
+            assert series[key]["displayValue"] == region["funds_plus_psc"]
+
+    def test_the_theme_donut_matches_the_theme_figures(self, user, ongoing_status):
+        approved_project(
+            status=ongoing_status, total_fund=100, support_cost_psc=10, production=True
+        )
+        approved_project(
+            status=ongoing_status,
+            total_fund=200,
+            support_cost_psc=0,
+            project_type=ProjectTypeFactory(code="INS"),
+        )
+        approved_project(status=ongoing_status, total_fund=300, support_cost_psc=0)
+
+        metrics = self.fund(user)
+        assert metrics["theme_donut"]["value"]["title"] == "By theme"
+        donut, series = self.donut_series(metrics["theme_donut"])
+        assert [(entry["name"], entry["color"]) for entry in donut["series"]] == [
+            ("Consumption", "#006C9A"),
+            ("Production", "var(--mlf-blue)"),
+            ("Energy efficiency", "var(--data-orange)"),
+            ("Disposal", "var(--data-purple)"),
+            ("HFC-23", "var(--highlighter-yellow)"),
+            ("Institutional strengthening", "var(--data-orange-tint-1)"),
+        ]
+        assert series["theme_production"]["value"] == 110
+        assert series["theme_is"]["value"] == 200
+        assert series["theme_consumption"]["value"] == 300
+        assert donut["total"] == "$610"
+        for key, entry in series.items():
+            assert entry["displayValue"] == metrics[f"{key}_funds_approved"]["value"]
 
     def test_counts_separate_multi_year_agreements_from_individual_projects(
         self, user, ongoing_status
@@ -2516,7 +2616,7 @@ class TestSpecCommand:
         out = StringIO()
         call_command("dashboard_metrics_spec", stdout=out)
         rendered = out.getvalue()
-        assert "130 metrics, 130 implemented." in rendered
+        assert "132 metrics, 132 implemented." in rendered
         for metric_id in FUND_METRIC_IDS | COUNTRY_METRIC_IDS:
             assert f"`{metric_id}`" in rendered
 

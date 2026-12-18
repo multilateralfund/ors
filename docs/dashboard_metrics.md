@@ -92,6 +92,7 @@ that wants to match must implement banker's rounding.
 | One fund sector (`sector_ac` …)                                                                    | the same again, plus `"funds_disbursed"`, which is `null` when the cycle reports nothing for that sector                       |
 | `funds_disbursed`                                                                                  | `{"all_time": …, "active_cycle": …}`                                                                                           |
 | The two LVC splits (`funds_lvc_split`, `funds_disbursed_lvc_split`)                                | `{"lvc": …, "non_lvc": …, "not_classified": …}`, each component shaped like the undivided figure                               |
+| A donut (`funds_approved_funds_disbursed_lvc_split`, `regional_network_donut`, `theme_donut`)      | `{"type": "donut", "title": …, "donuts": [{"label": …, "total": "$…", "series": [{"key": …, "name": …, "value": …, "displayValue": "$…", "color": …}, …]}]}`, slices in drawing order |
 | `investment_timeline`                                                                              | `{"months_to_first_disbursement": …, "months_to_completion": …}`                                                               |
 | Country funding by theme (`theme_funding`)                                                         | a group table, one row per theme, in chart order                                                                               |
 | Country tonnage by sector (`sector_hfc`, `sector_hcfc`, `sector_other_ods`, `sector_unclassified`) | a group table row per sector bucket, plus `"tonnage"` - what that bucket phases out                                            |
@@ -108,6 +109,11 @@ counts multi-year agreements. A multi-year agreement is many of the first and on
 `by_region` places every in-scope project in exactly one row, so the table totals to `funds_approved` and 
 to `projects_approved_total`. A project names either a country or one of the aggregate region entries, and one 
 that names a region is charted under that region - which is why `Global` is one of the rows.
+
+`regional_network_donut` draws the `by_region` rows (`funds_plus_psc`), with `Global` labelled "Other", and 
+`theme_donut` draws the six `theme_<theme>_funds_approved` figures, which also include PSC. Every known slice 
+is always drawn, with 0 if empty. A region the donut doesn't know of is drawn after them, named by its key, in 
+the reserve colours (`--data-blue-300`, `--data-purple-shade-1`, `--data-orange-shade`), in that order.
 
 Two values are numbers the client is expected to dress up: `portfolio_projects_rounded` is the portfolio total 
 rounded down to the nearest thousand and should be rendered with a trailing `+`, and `completed_end_year` is a year 
