@@ -29,7 +29,10 @@ from core.api.pcr_impact_indicators import (
     represent_impact_indicators,
 )
 from core.api.pcr_last_tranche import get_last_tranche_warning
-from core.api.pcr_phase_out import get_pcr_phase_out
+from core.api.pcr_phase_out import (
+    get_apr_actual_completion_dates,
+    get_pcr_phase_out,
+)
 from core.api.permissions import (
     DenyAll,
     HasPCRApproveAccess,
@@ -57,9 +60,10 @@ from core.api.views.project_completion_report.utils import (
 )
 from core.api.views.utils import get_country_regions
 from core.models.country import Country
-from core.models.project import Project
+from core.models.project import MetaProject, Project
 from core.models.project_completion_report import (
     PCR,
+    get_mya_date_completion,
     PCRAdditionalComment,
     PCRDelayCause,
     PCRDelayCauseRootCause,
@@ -436,13 +440,24 @@ class PCRProjectViewSet(
 
     @staticmethod
     def _build_initial_data(meta_project, pcr):
+        # For an MYA, the date of completion of the project is the latest
+        # actual date of completion of its projects
+        is_mya = meta_project.type == MetaProject.MetaProjectType.MYA
         if pcr:
             return {
                 "meta_project_id": meta_project.id,
                 "country": meta_project.country.id,
                 "decisions": [decision.id for decision in pcr.decisions.all()],
                 "project_date_approved": pcr.project_date_approved,
-                "project_date_completion": pcr.project_date_completion,
+                "project_date_completion": (
+                    get_mya_date_completion(
+                        pcr_project.actual_date_of_completion
+                        for pcr_project in pcr.pcr_projects.all()
+                    )
+                    if is_mya
+                    else None
+                )
+                or pcr.project_date_completion,
                 "phase_out_ods_approved": pcr.phase_out_ods_approved,
                 "phase_out_ods_actual": pcr.phase_out_ods_actual,
                 "phase_out_co2_eq_t_approved": pcr.phase_out_co2_eq_t_approved,
@@ -471,8 +486,15 @@ class PCRProjectViewSet(
             ],
             "project_date_approved": first_project_version_3_date_approved,
             "project_date_completion": (
-                first_project.date_completion if first_project else None
-            ),
+                get_mya_date_completion(
+                    get_apr_actual_completion_dates(
+                        meta_project.projects.for_pcr().values_list("id", flat=True)
+                    ).values()
+                )
+                if is_mya
+                else None
+            )
+            or (first_project.date_completion if first_project else None),
             **get_pcr_phase_out(meta_project),
             "impact_indicators": represent_impact_indicators(
                 build_impact_indicators(meta_project.projects.for_pcr())

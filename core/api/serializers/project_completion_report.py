@@ -911,6 +911,7 @@ class PCRCreateSerializer(serializers.ModelSerializer):
                 nested_data_pcr_project,
                 PCR_PROJECT_NESTED_MODELS,
             )
+        pcr.update_mya_date_completion()
 
         for sustainable_development_goal_data in sustainable_development_goals_data:
             nested_data_sustainable_development_goal = pop_nested_data(
@@ -1064,6 +1065,7 @@ class PCRUpdateSerializer(serializers.ModelSerializer):
                 nested_data_pcr_project,
                 PCR_PROJECT_NESTED_MODELS,
             )
+        instance.update_mya_date_completion()
         # The SDGs and the supporting evidences are replaced only if sent
         if sustainable_development_goals_data is not None:
             PCRSustainableDevelopmentGoalDescription.objects.filter(

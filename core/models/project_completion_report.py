@@ -49,6 +49,11 @@ class PCRManager(models.Manager):
         return super().get_queryset()
 
 
+def get_mya_date_completion(dates):
+    """The latest of the dates of completion, None if none is filled in"""
+    return max((value for value in dates if value), default=None)
+
+
 class PCR(models.Model):
     """
     The PCR should give information specific to one metacode, but this model contains
@@ -286,6 +291,23 @@ class PCR(models.Model):
 
     class Meta:
         verbose_name_plural = "PCR"
+
+    def update_mya_date_completion(self):
+        """
+        For an MYA, the date of completion of the project is the latest actual
+        date of completion of its projects (prefilled from the APR, editable in
+        the PCR), so it is recomputed each time they are saved. Kept as it is if
+        no project has an actual date of completion yet. Individual projects keep
+        the date of completion of the project.
+        """
+        if self.meta_project.type != MetaProject.MetaProjectType.MYA:
+            return
+        date_completion = get_mya_date_completion(
+            self.pcr_projects.values_list("actual_date_of_completion", flat=True)
+        )
+        if date_completion and date_completion != self.project_date_completion:
+            self.project_date_completion = date_completion
+            self.save(update_fields=["project_date_completion"])
 
     def copy_pcr(self):
         with transaction.atomic():

@@ -36,7 +36,7 @@ from core.api.tests.factories import (
 )
 from core.models.annual_project_report import AnnualProgressReport
 from core.models.country import Country
-from core.models.project import Project
+from core.models.project import MetaProject, Project
 from core.models.project_completion_report import (
     PCR,
     PCRProject,
@@ -1715,3 +1715,169 @@ def test_pcr_update_planned_date_of_completion_is_read_only(client, admin_user):
     project_data = response.data["pcr_projects"][0]
     assert project_data["planned_date_of_completion"] == "2025-12-31"
     assert project_data["actual_date_of_completion"] == "2026-02-28"
+
+
+def _mya_with_projects(project_approved_status, count=2):
+    meta_project = MetaProjectFactory.create(type=MetaProject.MetaProjectType.MYA)
+    projects = ProjectFactory.create_batch(
+        count,
+        meta_project=meta_project,
+        submission_status=project_approved_status,
+        date_completion=date(2025, 12, 31),
+    )
+    return meta_project, projects
+
+
+def test_pcr_create_mya_date_completion_is_latest_project_date(
+    client, url, admin_user, project_approved_status
+):
+    meta_project, projects = _mya_with_projects(project_approved_status)
+    _endorsed_apr(projects[0], 2025, date(2025, 6, 30))
+    client.force_authenticate(user=admin_user)
+
+    response = client.post(
+        url,
+        {
+            "metadata": json.dumps(
+                {
+                    "meta_project_id": meta_project.id,
+                    # the value sent is not used for an MYA
+                    "project_date_completion": "2020-01-01",
+                    "pcr_projects": [
+                        _pcr_project_payload(
+                            projects[1], actual_date_of_completion="2026-03-15"
+                        )
+                    ],
+                }
+            ),
+            "files": [],
+        },
+        format="multipart",
+    )
+
+    assert response.status_code == 201, response.data
+    assert response.data["project_date_completion"] == "2026-03-15"
+
+
+def test_pcr_update_mya_date_completion_is_recomputed(
+    client, admin_user, project_approved_status
+):
+    meta_project, projects = _mya_with_projects(project_approved_status)
+    pcr = PCR.objects.create(
+        meta_project=meta_project, project_date_completion=date(2025, 6, 30)
+    )
+    PCRProject.objects.create(
+        pcr=pcr, project=projects[0], actual_date_of_completion=date(2025, 6, 30)
+    )
+    PCRProject.objects.create(pcr=pcr, project=projects[1])
+    client.force_authenticate(user=admin_user)
+    detail_url = reverse("project-completion-report-detail", args=[pcr.id])
+
+    def patch_pcr(payload):
+        return client.patch(
+            detail_url,
+            {"metadata": json.dumps(payload), "files": []},
+            format="multipart",
+        )
+
+    response = patch_pcr(
+        {
+            "project_date_completion": "2020-01-01",
+            "pcr_projects": [
+                _pcr_project_payload(
+                    projects[1], actual_date_of_completion="2026-08-31"
+                )
+            ],
+        }
+    )
+    assert response.status_code == 200, response.data
+    assert response.data["project_date_completion"] == "2026-08-31"
+
+    # moving the latest date earlier also changes the date of the project
+    response = patch_pcr(
+        {
+            "pcr_projects": [
+                _pcr_project_payload(
+                    projects[1], actual_date_of_completion="2025-01-31"
+                )
+            ],
+        }
+    )
+    assert response.status_code == 200, response.data
+    assert response.data["project_date_completion"] == "2025-06-30"
+    pcr.refresh_from_db()
+    assert str(pcr.project_date_completion) == "2025-06-30"
+
+
+def test_pcr_update_individual_date_completion_is_not_recomputed(client, admin_user):
+    meta_project = MetaProjectFactory.create()
+    project = ProjectFactory.create(meta_project=meta_project)
+    pcr = PCR.objects.create(
+        meta_project=meta_project, project_date_completion=date(2025, 6, 30)
+    )
+    PCRProject.objects.create(pcr=pcr, project=project)
+    client.force_authenticate(user=admin_user)
+
+    response = client.patch(
+        reverse("project-completion-report-detail", args=[pcr.id]),
+        {
+            "metadata": json.dumps(
+                {
+                    "pcr_projects": [
+                        _pcr_project_payload(
+                            project, actual_date_of_completion="2026-08-31"
+                        )
+                    ]
+                }
+            ),
+            "files": [],
+        },
+        format="multipart",
+    )
+
+    assert response.status_code == 200, response.data
+    assert response.data["project_date_completion"] == "2025-06-30"
+
+
+def test_pcr_create_defaults_mya_date_completion(
+    client, admin_user, project_approved_status
+):
+    meta_project, projects = _mya_with_projects(project_approved_status, count=3)
+    _endorsed_apr(projects[0], 2025, date(2025, 6, 30))
+    _endorsed_apr(projects[1], 2025, date(2026, 2, 28))
+    client.force_authenticate(user=admin_user)
+    defaults_url = reverse("project-completion-report-create-defaults")
+
+    # new PCR: the latest actual date of completion from the APRs
+    response = client.get(defaults_url, {"meta_project_id": meta_project.id})
+    assert response.status_code == 200
+    assert response.data["project_date_completion"] == date(2026, 2, 28)
+
+    # existing PCR: the latest actual date of completion of its projects
+    pcr = PCR.objects.create(
+        meta_project=meta_project, project_date_completion=date(2025, 1, 1)
+    )
+    PCRProject.objects.create(
+        pcr=pcr, project=projects[0], actual_date_of_completion=date(2026, 9, 30)
+    )
+    PCRProject.objects.create(pcr=pcr, project=projects[1])
+    response = client.get(
+        defaults_url, {"meta_project_id": meta_project.id, "pcr_id": pcr.id}
+    )
+    assert response.status_code == 200
+    assert response.data["project_date_completion"] == date(2026, 9, 30)
+
+
+def test_pcr_create_defaults_mya_without_dates_keeps_project_date(
+    client, admin_user, project_approved_status
+):
+    meta_project, _ = _mya_with_projects(project_approved_status)
+    client.force_authenticate(user=admin_user)
+
+    response = client.get(
+        reverse("project-completion-report-create-defaults"),
+        {"meta_project_id": meta_project.id},
+    )
+
+    assert response.status_code == 200
+    assert response.data["project_date_completion"] == date(2025, 12, 31)
