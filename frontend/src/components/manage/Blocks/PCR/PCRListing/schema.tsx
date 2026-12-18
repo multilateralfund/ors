@@ -22,12 +22,24 @@ export const defaultColDef = {
   sortable: false,
 }
 
-const getTitleValue = (params: ValueGetterParams | ITooltipParams) =>
-  params.data.isMetaproject &&
-  params.data.type === 'Individual' &&
-  params.data.umbrella_code
-    ? `[${params.data.umbrella_code}] ${params.data.title ?? ''}`
-    : params.data.title
+const getTitleValue = ({ data }: ValueGetterParams) =>
+  data.isMetaproject && data.type === 'Individual' && data.umbrella_code
+    ? `[${data.umbrella_code}] ${data.title ?? ''}`
+    : data.title
+
+const getPcrHref = ({
+  metaprojectId,
+  pcr_id,
+  legacy_pcr_id,
+  legacy_individual_pcr_id,
+}: ICellRendererParams['data']) => {
+  if (pcr_id) return `/pcr/${metaprojectId}/${pcr_id}`
+  if (legacy_pcr_id) return `/pcr/${metaprojectId}/archive/${legacy_pcr_id}`
+  if (legacy_individual_pcr_id)
+    return `/pcr/${metaprojectId}/archive-individual/${legacy_individual_pcr_id}`
+
+  return null
+}
 
 const toggleMetaproject = ({ data, node, api }: ICellRendererParams) => {
   const shouldExpand = !data.isExpanded
@@ -55,51 +67,45 @@ const getColumnDefs = (
   columnDefs: [
     {
       headerName: `${pcrFieldsMapping.metacode} / ${pcrFieldsMapping.title}`,
-      valueGetter: getTitleValue,
-      tooltipValueGetter: getTitleValue,
+      cellClass: '!pl-0',
       minWidth: 300,
-      cellClass: 'ag-cell-ellipsed ag-text-center !pl-0',
+      valueGetter: getTitleValue,
+      tooltipValueGetter: (params: ITooltipParams) => params.value,
       cellRenderer: (props: ICellRendererParams) => {
-        const pcrId =
-          props.data.pcr_id ??
-          props.data.legacy_pcr_id ??
-          props.data.legacy_individual_pcr_id
-        const pcrHref = props.data.pcr_id
-          ? `/pcr/${props.data.metaprojectId}/${props.data.pcr_id}`
-          : props.data.legacy_pcr_id
-            ? `/pcr/${props.data.metaprojectId}/archive/${props.data.legacy_pcr_id}`
-            : `/pcr/${props.data.metaprojectId}/archive-individual/${props.data.legacy_individual_pcr_id}`
+        const { metaprojectId, pcr_id, isMetaproject, pcr_editable } =
+          props.data
+
+        const pcrHref = isMetaproject ? getPcrHref(props.data) : null
+        const isSelectable = view === 'projects' ? canEditPCR : pcr_editable
 
         return (
           <div className="flex items-center gap-1 p-2">
-            {props.data.isMetaproject ? (
+            {isMetaproject ? (
               <div className="flex w-14 shrink-0 items-center">
                 {props.data.type === 'Multi-year agreement' ? (
                   <div
-                    className="h-4 w-4 cursor-pointer"
+                    className="h-4 w-4 shrink-0 cursor-pointer"
                     onClick={() => toggleMetaproject(props)}
                   >
                     {props.data.isExpanded ? (
-                      <MdExpandLess size={20} />
+                      <MdExpandLess size={16} />
                     ) : (
-                      <MdExpandMore size={20} />
+                      <MdExpandMore size={16} />
                     )}
                   </div>
                 ) : (
                   <div className="w-4 shrink-0" />
                 )}
-                {(view === 'projects'
-                  ? canEditPCR
-                  : props.data.pcr_editable) && (
+                {isSelectable && (
                   <Checkbox
-                    checked={selectedRow?.projectId == props.data.metaprojectId}
+                    checked={selectedRow?.metaprojectId === metaprojectId}
                     onChange={(event) =>
                       setSelectedRow(
                         event.target.checked
                           ? {
-                              projectId: props.data.metaprojectId,
-                              pcrId: props.data.pcr_id ?? null,
-                              editable: !!props.data.pcr_editable,
+                              metaprojectId,
+                              pcrId: pcr_id ?? null,
+                              editable: !!pcr_editable,
                             }
                           : null,
                       )
@@ -109,59 +115,57 @@ const getColumnDefs = (
                 )}
               </div>
             ) : (
-              <div className="flex w-14 shrink-0" />
+              <div className="w-14 shrink-0" />
             )}
-            {props.data.isMetaproject && pcrId ? (
-              <Link
-                className="min-w-0 flex-1 truncate text-center text-sm text-inherit !underline"
-                href={pcrHref}
-              >
-                {props.value}
-              </Link>
-            ) : (
-              <span className="min-w-0 flex-1 truncate text-center">
-                {props.value}
-              </span>
-            )}
-            {view === 'drafts' && <div className="min-w-14 shrink-0" />}
-            {view === 'completed' && (
-              <div className="flex min-w-14 shrink-0 items-center justify-end gap-1">
-                {props.data.pcr_approved_in_latest_meeting && (
-                  <Tooltip
-                    title="PCR endorsed in the most recent meeting"
-                    placement="top"
-                    arrow
-                  >
-                    <span className="h-2.5 w-2.5 rounded-full bg-secondary" />
-                  </Tooltip>
-                )}
-                {!props.data.pcr_id && pcrId && <LegacyPCRIcon />}
-              </div>
-            )}
-            {view === 'projects' && (
-              <div className="flex min-w-14 shrink-0 items-center justify-end gap-1">
-                {props.data.ad_hoc_pcr && (
-                  <Tooltip title="Ad-hoc PCR" placement="top" arrow>
-                    <Chip
-                      label="Ad-hoc"
-                      className="border-sky-300 bg-sky-50 text-sky-700"
-                      variant="outlined"
-                      size="small"
-                    />
-                  </Tooltip>
-                )}
-                {props.data.pcr_due && (
-                  <Tooltip title="PCR due" placement="top" arrow>
-                    <Chip
-                      label="Due"
-                      className="border-rose-300 bg-rose-50 text-rose-800"
-                      variant="outlined"
-                      size="small"
-                    />
-                  </Tooltip>
-                )}
-              </div>
-            )}
+            <span className="min-w-0 flex-1 truncate text-center">
+              {pcrHref ? (
+                <Link className="text-sm text-inherit" href={pcrHref}>
+                  {props.value}
+                </Link>
+              ) : (
+                props.value
+              )}
+            </span>
+            <div className="flex min-w-14 shrink-0 items-center justify-end gap-1">
+              {isMetaproject && view === 'projects' && (
+                <>
+                  {props.data.ad_hoc_pcr && (
+                    <Tooltip title="Ad-hoc PCR" placement="top" arrow>
+                      <Chip
+                        label="Ad-hoc"
+                        className="border-sky-300 bg-sky-50 text-sky-700"
+                        variant="outlined"
+                        size="small"
+                      />
+                    </Tooltip>
+                  )}
+                  {props.data.pcr_due && (
+                    <Tooltip title="PCR due" placement="top" arrow>
+                      <Chip
+                        label="Due"
+                        className="border-rose-300 bg-rose-50 text-rose-800"
+                        variant="outlined"
+                        size="small"
+                      />
+                    </Tooltip>
+                  )}
+                </>
+              )}
+              {isMetaproject && view === 'completed' && (
+                <>
+                  {props.data.pcr_approved_in_latest_meeting && (
+                    <Tooltip
+                      title="PCR endorsed in the most recent meeting"
+                      placement="top"
+                      arrow
+                    >
+                      <span className="h-2.5 w-2.5 rounded-full bg-secondary" />
+                    </Tooltip>
+                  )}
+                  {!pcr_id && pcrHref && <LegacyPCRIcon />}
+                </>
+              )}
+            </div>
           </div>
         )
       },
@@ -170,27 +174,21 @@ const getColumnDefs = (
       headerName: pcrFieldsMapping.status,
       field: 'status',
       tooltipField: 'status',
-      cellClass: 'ag-text-center ag-cell-ellipsed ag-cell-centered',
       minWidth: 80,
     },
     ...(view !== 'projects'
       ? [
           {
-            headerName: 'PCR status',
+            headerName: pcrFieldsMapping.pcr_status,
             field: 'pcr_status',
             tooltipField: 'pcr_status',
-            cellClass: 'ag-text-center ag-cell-ellipsed ag-cell-centered',
             cellRenderer: (props: ICellRendererParams) =>
               props.value && (
                 <div className="inline-flex max-w-full items-center gap-1">
                   <span className="w-14 truncate text-center">
                     {props.value}
                   </span>
-                  <IoEllipse
-                    color={pcrStatusColors[props.value]}
-                    className="shrink-0"
-                    size={12}
-                  />
+                  <IoEllipse color={pcrStatusColors[props.value]} size={12} />
                 </div>
               ),
           },
@@ -200,14 +198,12 @@ const getColumnDefs = (
       headerName: pcrFieldsMapping.country,
       field: 'country',
       tooltipField: 'country',
-      cellClass: 'ag-text-center ag-cell-ellipsed ag-cell-centered',
       minWidth: 150,
     },
     {
       headerName: pcrFieldsMapping.lead_agency,
       field: 'lead_agency',
       tooltipField: 'lead_agency',
-      cellClass: 'ag-text-center ag-cell-ellipsed ag-cell-centered',
     },
     {
       headerName: pcrFieldsMapping.cluster,
@@ -237,15 +233,13 @@ const getColumnDefs = (
             headerName: pcrFieldsMapping.pcr_submission_date,
             valueGetter: (params: ValueGetterParams) =>
               formatDate(params.data.pcr_submission_date),
-            tooltipValueGetter: (params: ITooltipParams) =>
-              formatDate(params.data.pcr_submission_date),
+            tooltipValueGetter: (params: ITooltipParams) => params.value,
           },
           {
             headerName: pcrFieldsMapping.pcr_approval_date,
             valueGetter: (params: ValueGetterParams) =>
               formatDate(params.data.pcr_approval_date),
-            tooltipValueGetter: (params: ITooltipParams) =>
-              formatDate(params.data.pcr_approval_date),
+            tooltipValueGetter: (params: ITooltipParams) => params.value,
             minWidth: 140,
           },
         ]

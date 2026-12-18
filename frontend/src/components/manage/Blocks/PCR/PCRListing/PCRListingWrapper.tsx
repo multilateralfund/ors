@@ -213,10 +213,8 @@ const PCRListingWrapper = () => {
     listingView === 'projects' ? (
       <CreateButton
         title="Raise a PCR"
-        href={`/pcr/${selectedRow?.projectId}/create`}
-        isDisabled={
-          !canEditPCR || !selectedRow?.projectId || !!selectedRow.pcrId
-        }
+        href={`/pcr/${selectedRow?.metaprojectId}/create`}
+        isDisabled={!canEditPCR || !selectedRow || !!selectedRow.pcrId}
         className="!mb-0"
       />
     ) : (
@@ -229,12 +227,8 @@ const PCRListingWrapper = () => {
         />
         <CreateButton
           title="Edit PCR"
-          href={`/pcr/${selectedRow?.projectId}/${selectedRow?.pcrId}/edit`}
-          isDisabled={
-            !selectedRow?.editable ||
-            !selectedRow?.projectId ||
-            !selectedRow?.pcrId
-          }
+          href={`/pcr/${selectedRow?.metaprojectId}/${selectedRow?.pcrId}/edit`}
+          isDisabled={!selectedRow?.editable || !selectedRow.pcrId}
           className="!mb-0"
         />
       </div>

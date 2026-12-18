@@ -7,7 +7,7 @@ export type PCRLogViewType = 'all' | 'drafts' | 'completed'
 export type PCRViewType = PCRListingViewType | PCRLogViewType
 
 export type SelectedRowType = {
-  projectId: number | null
+  metaprojectId: number
   pcrId: number | null
   editable: boolean
 }
