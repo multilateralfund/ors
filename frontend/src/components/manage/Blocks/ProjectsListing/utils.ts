@@ -743,7 +743,9 @@ export const getMpErrors = (
     ...(dayjs(end_date).isBefore(dayjs(start_date)) && {
       end_date: ['Start date cannot be later than end date.'],
     }),
-    ...(dayjs(extended_date_of_completion).isBefore(dayjs(start_date)) && {
+    ...(dayjs(extended_date_of_completion ?? null).isBefore(
+      dayjs(start_date),
+    ) && {
       extended_date_of_completion: [
         'Start date cannot be later than extended date of completion.',
       ],
