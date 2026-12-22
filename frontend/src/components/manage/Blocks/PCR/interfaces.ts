@@ -2,41 +2,12 @@ import { Dispatch, SetStateAction, RefObject } from 'react'
 
 import { useGetPCRProjects } from './hooks/useGetPCRProjects'
 
-export type PCRListingViewType = 'projects' | 'drafts' | 'completed'
-export type PCRLogViewType = 'all' | 'drafts' | 'completed'
-export type PCRViewType = PCRListingViewType | PCRLogViewType
-
-export type SelectedRowType = {
-  metaprojectId: number
-  pcrId: number | null
-  editable: boolean
-}
-
-export type PCRTableProps = {
-  view: PCRListingViewType
-  pcrProjects: ReturnType<typeof useGetPCRProjects>
-  selectedRow: SelectedRowType | null
-  setSelectedRow: (row: SelectedRowType | null) => void
-}
-
 export type PCRFiltersProps = {
   form: RefObject<HTMLFormElement>
   filters: Record<string, any>
   optionsByField: Record<string, any>
   handleFilterChange: (newFilters: { [key: string]: any }) => void
   handleParamsChange: (params: { [key: string]: any }) => void
-}
-
-export type PCRSelectFilterProps = Pick<
-  PCRFiltersProps,
-  'filters' | 'optionsByField' | 'handleFilterChange' | 'handleParamsChange'
-> & { field: string; filtersByValue: string[] }
-
-export type PCRViewToggleProps<T extends PCRViewType> = {
-  ariaLabel: string
-  value: T
-  options: { id: T; label: string }[]
-  onChange: (value: T) => void
 }
 
 export interface PCRImpactIndicatorType {
@@ -234,8 +205,8 @@ export type PCRSubmissionLogItem = PCRHistoryItem & {
   meta_project_type: string
   country: string | null
   lead_agency: string | null
-  status: string
-  version: number
+  status: string | null
+  version: number | null
 }
 
 type DelayCluster = {

@@ -6,16 +6,15 @@ import {
   formatEntity,
   getAreFiltersApplied,
 } from '@ors/components/manage/Blocks/ProjectsListing/utils'
+import { pcrFieldsMapping, initialFilters, initialParams } from '../constants'
 import { getFilterKey, getPcrHiddenFilters } from './listingUtils'
-import { PCRFiltersProps, PCRViewType } from '../interfaces'
+import { PCRViewType } from './listingInterfaces'
+import { PCRFiltersProps } from '../interfaces'
 import {
-  pcrFieldsMapping,
   listingSelectedOptsFields,
   listingFiltersWithLabel,
   listingFiltersByValue,
-  initialFilters,
-  initialParams,
-} from '../constants'
+} from './listingConstants'
 
 import { filter, map, omit } from 'lodash'
 import { Typography } from '@mui/material'

@@ -1,16 +1,18 @@
 import Field from '@ors/components/manage/Form/Field'
 import { getFilterOptions } from '@ors/components/manage/Utils/utilFunctions'
-import { pcrFieldsMapping, pcrStatusColors } from '../constants'
+import { pcrStatusColors } from './listingConstants'
+import { pcrFieldsMapping } from '../constants'
 import { getFilterKey } from './listingUtils'
 import {
   PCRViewToggleProps,
   PCRViewType,
   PCRSelectFilterProps,
-} from '../interfaces'
+} from './listingInterfaces'
 
 import { ToggleButtonGroup, ToggleButton } from '@mui/material'
 import { IoChevronDown, IoEllipse } from 'react-icons/io5'
 import { map, union } from 'lodash'
+import cx from 'classnames'
 
 export const PCRViewToggle = <T extends PCRViewType>({
   ariaLabel,
@@ -87,7 +89,7 @@ export const SelectFilter = ({
         })
       }}
       {...filtersDefaultProps}
-      FieldProps={{ className: `mb-0 ${width} BPList` }}
+      FieldProps={{ className: cx('mb-0', width, 'BPList') }}
     />
   )
 }

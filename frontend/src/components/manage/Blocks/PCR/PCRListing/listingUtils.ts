@@ -1,4 +1,5 @@
-import { PCRViewType } from '../interfaces'
+import { PCRViewType } from './listingInterfaces'
+import { initialFilters } from '../constants'
 import {
   PCR_LISTING_STORAGE_KEY,
   LISTING_TAB,
@@ -6,8 +7,7 @@ import {
   listingViews,
   logViews,
   pcrStatusesByView,
-  initialFilters,
-} from '../constants'
+} from './listingConstants'
 import { loadLocalStorage } from '@ors/storage'
 
 import { filter, find, includes, map, mapValues } from 'lodash'

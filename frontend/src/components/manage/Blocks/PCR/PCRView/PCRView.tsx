@@ -2,13 +2,13 @@ import { useContext, useState } from 'react'
 
 import { NavigationButton } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import PCRDataContext from '@ors/contexts/PCR/PCRDataContext'
-import PCRBulkExtractionModal from '../PCRListing/PCRBulkExtractionModal'
 import PCRGenderMainstreaming from './PCRViewTabs/PCRGenderMainstreaming'
 import PCRResultsAssessment from './PCRViewTabs/PCRResultsAssessment'
 import PCRSummaryOfKeyData from './PCRViewTabs/PCRSummaryOfKeyData'
 import PCRLessonsLearned from './PCRViewTabs/PCRLessonsLearned'
 import PCRCausesOfDelay from './PCRViewTabs/PCRCausesOfDelay'
 import PCRDocumentation from './PCRViewTabs/PCRDocumentation'
+import PCRExportModal from '../PCRListing/PCRExportModal'
 import PCROverview from './PCRViewTabs/PCROverview'
 import PCRHistory from './PCRViewTabs/PCRHistory'
 import PCRSdgs from './PCRViewTabs/PCRSdgs'
@@ -20,7 +20,7 @@ const PCRView = () => {
   const { pcr } = useContext(PCRDataContext)
 
   const [currentTab, setCurrentTab] = useState<number>(0)
-  const [isDownloadOpen, setIsDownloadOpen] = useState(false)
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false)
 
   const tabs = [
     {
@@ -101,7 +101,7 @@ const PCRView = () => {
         {!pcr.data?.latest_pcr_id && (
           <div
             className="flex shrink-0 cursor-pointer items-center gap-x-2 text-nowrap"
-            onClick={() => setIsDownloadOpen(true)}
+            onClick={() => setIsExportModalOpen(true)}
           >
             <span>Download PCR</span>
             <IoDownloadOutline className="mb-0.5 text-xl text-secondary" />
@@ -120,9 +120,9 @@ const PCRView = () => {
           </div>
         )}
       </div>
-      {isDownloadOpen && pcr.data && (
-        <PCRBulkExtractionModal
-          onClose={() => setIsDownloadOpen(false)}
+      {isExportModalOpen && pcr.data && (
+        <PCRExportModal
+          onClose={() => setIsExportModalOpen(false)}
           params={{ meta_project_id: pcr.data.meta_project_id }}
           title="Download PCR"
         />

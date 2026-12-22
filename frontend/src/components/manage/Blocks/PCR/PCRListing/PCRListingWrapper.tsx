@@ -10,25 +10,25 @@ import {
 } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import PermissionsContext from '@ors/contexts/PermissionsContext'
 import { PCRStatusLegend, PCRViewToggle } from './ListingHelperComponents'
-import PCRBulkExtractionModal from './PCRBulkExtractionModal'
 import PCRFiltersSelectedOpts from './PCRFiltersSelectedOpts'
 import PCRSubmissionLog from './PCRSubmissionLog'
+import PCRExportModal from './PCRExportModal'
 import PCRFilters from './PCRFilters'
 import PCRTable from './PCRTable'
+import { pcrTabs, initialFilters } from '../constants'
 import {
   PCR_LISTING_STORAGE_KEY,
   LOG_TAB,
-  pcrTabs,
   listingViews,
   logViews,
-  initialFilters,
-} from '../constants'
+  listingSelectedOptsFields,
+} from './listingConstants'
 import {
   PCRViewType,
   PCRListingViewType,
   PCRLogViewType,
-  SelectedRowType,
-} from '../interfaces'
+  PCRSelectedRowType,
+} from './listingInterfaces'
 import {
   getInitialState,
   getStatusParam,
@@ -43,7 +43,7 @@ import { useGetPcrFilters } from '../hooks/useGetPcrFilters'
 import { formatApiUrl, removeEmptyValues } from '@ors/helpers'
 import { updateLocalStorage } from '@ors/storage'
 
-import { filter, keys, map, omit } from 'lodash'
+import { filter, keyBy, keys, map, mapValues, omit } from 'lodash'
 import { Tabs, Tab } from '@mui/material'
 
 const PCRListingWrapper = () => {
@@ -57,8 +57,10 @@ const PCRListingWrapper = () => {
   const [logView, setLogView] = useState(initialState.logView)
   const [pcrStatuses, setPcrStatuses] = useState(initialState.pcrStatuses)
   const [filters, setFilters] = useState(initialState.filters)
-  const [selectedRow, setSelectedRow] = useState<SelectedRowType | null>(null)
-  const [isExtractionModalOpen, setIsExtractionModalOpen] = useState(false)
+  const [selectedRow, setSelectedRow] = useState<PCRSelectedRowType | null>(
+    null,
+  )
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false)
 
   useEffect(() => {
     updateLocalStorage(PCR_LISTING_STORAGE_KEY, {
@@ -88,23 +90,17 @@ const PCRListingWrapper = () => {
   const activeView = isLogTab ? logView : listingView
 
   const optionsByField = {
-    status: filterOptions?.status ?? [],
+    ...mapValues(
+      keyBy(listingSelectedOptsFields),
+      (field) => filterOptions?.[field] ?? [],
+    ),
     pcr_status: filter(filterOptions?.pcr_status, ({ id }) =>
       isStatusAllowedInView(activeView, id),
     ),
-    country: filterOptions?.country ?? [],
-    lead_agency: filterOptions?.lead_agency ?? [],
-    cluster: filterOptions?.cluster ?? [],
-    project_type: filterOptions?.project_type ?? [],
-    sector: filterOptions?.sector ?? [],
-    category: filterOptions?.category ?? [],
-    pcr_due: filterOptions?.pcr_due ?? [],
-    ad_hoc_pcr: filterOptions?.ad_hoc_pcr ?? [],
-    pcr_submission_year: filterOptions?.pcr_submission_year ?? [],
   }
 
   const handleFilterChange = (updatedFilters: Record<string, any>) => {
-    setFilters((filters) => ({ ...filters, ...updatedFilters }))
+    setFilters((prev) => ({ ...prev, ...updatedFilters }))
   }
 
   const applyParams = (params: Record<string, any>, isLog = isLogTab) => {
@@ -221,7 +217,7 @@ const PCRListingWrapper = () => {
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton
           title="Bulk extraction"
-          onSubmit={() => setIsExtractionModalOpen(true)}
+          onSubmit={() => setIsExportModalOpen(true)}
           isDisabled={pcrProjects.loading || !pcrProjects.count}
           className="h-10 text-lg disabled:border-0"
         />
@@ -243,7 +239,7 @@ const PCRListingWrapper = () => {
 
   const exportSubmissionLogButton = (
     <CustomLink
-      className="h-10 py-2 text-lg"
+      className="h-10 text-lg"
       href={exportLogUrl}
       disabled={pcrSubmissionLog.loading || !pcrSubmissionLog.count}
       variant="contained"
@@ -324,11 +320,12 @@ const PCRListingWrapper = () => {
           )}
         </div>
       </div>
-      {isExtractionModalOpen && (
-        <PCRBulkExtractionModal
+      {isExportModalOpen && (
+        <PCRExportModal
+          title="Bulk extraction"
           params={pcrProjects.params}
-          totalCount={pcrProjects.count ?? 0}
-          onClose={() => setIsExtractionModalOpen(false)}
+          totalCount={pcrProjects.count}
+          onClose={() => setIsExportModalOpen(false)}
         />
       )}
     </>

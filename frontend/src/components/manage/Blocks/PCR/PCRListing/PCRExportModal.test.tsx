@@ -1,34 +1,14 @@
-import { render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 
-import PCRBulkExtractionModal from './PCRBulkExtractionModal'
+import PCRExportModal from './PCRExportModal'
 import { api } from '@ors/helpers'
+
+import userEvent from '@testing-library/user-event'
+import { render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const setLocation = vi.fn()
 
-vi.mock('wouter', () => ({
-  useLocation: () => ['/pcr', setLocation],
-  useParams: () => ({}),
-}))
-vi.mock('notistack', () => ({ enqueueSnackbar: vi.fn() }))
-vi.mock('@ors/helpers', () => ({ api: vi.fn() }))
-vi.mock('@ors/components/ui/Link/Link', () => ({
-  default: ({
-    children,
-    onClick,
-    disabled,
-  }: {
-    children: ReactNode
-    onClick: () => void
-    disabled: boolean
-  }) => (
-    <button onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  ),
-}))
 vi.mock(
   '@ors/components/manage/Blocks/ProjectsListing/HelperComponents',
   () => ({
@@ -37,6 +17,26 @@ vi.mock(
     ),
   }),
 )
+vi.mock('@ors/components/ui/Link/Link', () => ({
+  default: ({
+    children,
+    disabled,
+    onClick,
+  }: {
+    children: ReactNode
+    disabled: boolean
+    onClick: () => void
+  }) => (
+    <button onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
+  ),
+}))
+vi.mock('@ors/helpers', () => ({ api: vi.fn() }))
+vi.mock('wouter', () => ({
+  useLocation: () => ['/pcr', setLocation],
+  useParams: () => ({}),
+}))
 
 const listingParams = {
   limit: 50,
@@ -48,10 +48,11 @@ const listingParams = {
 
 const renderModal = () =>
   render(
-    <PCRBulkExtractionModal
-      onClose={vi.fn()}
-      params={listingParams}
+    <PCRExportModal
+      title="Bulk extraction"
       totalCount={3}
+      params={listingParams}
+      onClose={vi.fn()}
     />,
   )
 
@@ -59,7 +60,7 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
-describe('PCRBulkExtractionModal', () => {
+describe('PCRExportModal', () => {
   it('exports all the sections as PDF by default', async () => {
     vi.mocked(api).mockResolvedValueOnce({ id: 7 })
     renderModal()
@@ -71,7 +72,6 @@ describe('PCRBulkExtractionModal', () => {
 
     expect(api).toHaveBeenCalledWith('api/pcr-metaprojects/export_pcrs/', {
       method: 'POST',
-      // the listing filters, without the pagination
       params: {
         pcr_submitted: 'Yes',
         country_id: '12',

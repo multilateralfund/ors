@@ -1,8 +1,9 @@
 import Link from '@ors/components/ui/Link/Link'
 import { formatDate } from '@ors/components/manage/Blocks/AnnualProgressReport/utils'
 import { LegacyPCRIcon } from '../PCRArchive/PCRArchiveTabs/ArchiveHelperComponents'
-import { PCRListingViewType, SelectedRowType } from '../interfaces'
-import { pcrFieldsMapping, pcrStatusColors } from '../constants'
+import { PCRListingViewType, PCRSelectedRowType } from './listingInterfaces'
+import { pcrStatusColors } from './listingConstants'
+import { pcrFieldsMapping } from '../constants'
 
 import { MdExpandLess, MdExpandMore } from 'react-icons/md'
 import { Checkbox, Chip, Tooltip } from '@mui/material'
@@ -61,8 +62,8 @@ const toggleMetaproject = ({ data, node, api }: ICellRendererParams) => {
 const getColumnDefs = (
   view: PCRListingViewType,
   canEditPCR: boolean,
-  selectedRow: SelectedRowType | null,
-  setSelectedRow: (row: SelectedRowType | null) => void,
+  selectedRow: PCRSelectedRowType | null,
+  setSelectedRow: (row: PCRSelectedRowType | null) => void,
 ) => ({
   columnDefs: [
     {

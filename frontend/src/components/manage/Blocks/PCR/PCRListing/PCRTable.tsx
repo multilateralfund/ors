@@ -8,7 +8,8 @@ import {
 } from '@ors/components/manage/Blocks/ProjectsListing/utils'
 import PermissionsContext from '@ors/contexts/PermissionsContext'
 import getColumnDefs from './schema'
-import { PCRTableProps } from '../interfaces'
+import { PCRTableProps } from './listingInterfaces'
+import { initialFilters } from '../constants'
 
 const PCRTable = ({
   view,
@@ -18,7 +19,7 @@ const PCRTable = ({
 }: PCRTableProps) => {
   const { canEditPCR } = useContext(PermissionsContext)
 
-  const { results = [], count, loading, loaded, setParams } = pcrProjects
+  const { results, count, loading, loaded, setParams } = pcrProjects
 
   const pcrProjectsData = useMemo(
     () =>
@@ -41,7 +42,7 @@ const PCRTable = ({
     setSelectedRow,
   )
 
-  const paginationPageSize = getPaginationPageSize(count, 50)
+  const paginationPageSize = getPaginationPageSize(count, initialFilters.limit)
   const paginationPageSizeSelectorOpts = getPaginationSelectorOpts(count, 200)
 
   return (
