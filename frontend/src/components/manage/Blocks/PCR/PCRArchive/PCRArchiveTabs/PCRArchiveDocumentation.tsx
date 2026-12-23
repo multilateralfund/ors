@@ -52,12 +52,14 @@ const PCRArchiveDocumentation = ({
                 <div key={file.id}>
                   <div className="flex flex-wrap gap-x-7 gap-y-3">
                     <a
-                      className="flex gap-2.5 text-secondary no-underline md:w-[45%]"
+                      className="flex min-w-0 gap-2.5 text-secondary no-underline md:w-[45%]"
                       download={fileName}
                       href={formatApiUrl(file.download_url)}
                     >
                       <IoDownloadOutline className="min-h-5 min-w-5" />
-                      <span className="text-lg font-medium">{fileName}</span>
+                      <span className="min-w-0 break-words text-lg font-medium">
+                        {fileName}
+                      </span>
                     </a>
                     {file.document_type && (
                       <div className="md:w-[45%]">

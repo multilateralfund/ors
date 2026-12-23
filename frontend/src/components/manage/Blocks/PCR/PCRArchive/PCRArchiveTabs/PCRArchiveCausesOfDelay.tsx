@@ -62,42 +62,52 @@ const PCRArchiveCausesOfDelay = ({ pcr }: { pcr: ArchivePCRResponse }) => {
               const cdData = dataByCategory[category]
 
               return (
-                <div key={category} className="flex">
-                  <div className="w-1/4 bg-primary px-6 py-4">
+                <div key={category} className="flex flex-col lg:flex-row">
+                  <div className="w-full bg-primary px-6 py-4 lg:w-1/4">
                     {detailItem('Category', category, pcTitleClassname)}
                   </div>
                   <div
                     className={cx(
-                      'w-3/4 bg-white px-6 py-4',
+                      'w-full bg-white px-6 py-4 lg:w-3/4',
                       borderedContainerClassname,
                     )}
                   >
-                    <div className="mb-5 grid grid-cols-2 gap-4">
+                    <div className="mb-5 hidden grid-cols-2 gap-4 md:grid">
                       <SubSectionTitle>Delay cause</SubSectionTitle>
                       <SubSectionTitle>Measures to overcome</SubSectionTitle>
                     </div>
                     {map(cdData, (cd, cdIndex) => (
                       <div key={cd.id}>
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                           <div className="flex gap-3">
                             {NrEntity(cdIndex)}
                             <h4 className="m-0 text-lg font-semibold text-primary">
                               {cd.delay_cause || '-'}
                             </h4>
                           </div>
-                          {detailItem(
-                            'Measures to overcome',
-                            cd.measures_to_overcome ?? '',
-                            {
-                              ...textareaClassname,
-                              containerClassname: cx(
-                                textareaClassname.containerClassname,
-                                'bg-[#edf1f4] rounded !w-full py-3 px-4',
-                              ),
-                            },
-                            false,
-                            false,
-                          )}
+                          <div className="ml-9 flex flex-col gap-1 md:ml-0">
+                            <span
+                              className={cx(
+                                'text-[#4D4D4D] md:hidden',
+                                textareaClassname.labelClassname,
+                              )}
+                            >
+                              Measures to overcome
+                            </span>
+                            {detailItem(
+                              'Measures to overcome',
+                              cd.measures_to_overcome ?? '',
+                              {
+                                ...textareaClassname,
+                                containerClassname: cx(
+                                  textareaClassname.containerClassname,
+                                  'bg-[#edf1f4] rounded !w-full py-3 px-4',
+                                ),
+                              },
+                              false,
+                              false,
+                            )}
+                          </div>
                         </div>
                         {cdIndex !== cdData.length - 1 && (
                           <Divider className="-mx-6 my-4" />
