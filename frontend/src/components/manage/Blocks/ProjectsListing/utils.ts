@@ -992,10 +992,10 @@ export const getMenus = (
     canViewEnterprises,
     canUpdatePostExcom,
     canTransferProjects,
-    canViewPCR,
-    canMarkPCRDue,
     canViewFundingWindow,
     canViewMyaData,
+    canViewPCR,
+    canMarkPCRDue,
   } = permissions
   const {
     projectId,

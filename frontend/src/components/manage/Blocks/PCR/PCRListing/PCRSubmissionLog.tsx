@@ -1,7 +1,8 @@
 import { formatDate } from '@ors/components/manage/Blocks/AnnualProgressReport/utils'
 import { Pagination } from '@ors/components/ui/Pagination/Pagination'
-import { pcrFieldsMapping, pcrStatusColors } from '../constants'
-import { PCRSubmissionLogItem } from '../interfaces'
+import { pcrFieldsMapping, initialFilters } from '../constants'
+import { PCRLogColumnType } from './listingInterfaces'
+import { pcrStatusColors } from './listingConstants'
 import { getHistoryUserName } from '../utils'
 import { useGetPCRSubmissionLog } from '../hooks/useGetPCRSubmissionLog'
 
@@ -22,14 +23,7 @@ import {
   Tooltip,
 } from '@mui/material'
 
-type LogColumnType = {
-  id: string
-  label: string
-  sortable?: boolean
-  getValue: (item: PCRSubmissionLogItem) => React.ReactNode
-}
-
-const columns: LogColumnType[] = [
+const columns: PCRLogColumnType[] = [
   {
     id: 'created_at',
     label: 'Date',
@@ -63,11 +57,11 @@ const columns: LogColumnType[] = [
     id: 'description',
     label: 'Event',
     getValue: ({ description, lock_action }) => (
-      <div className="inline-flex items-center gap-1.5">
+      <div className="inline-flex items-start gap-1.5">
         <span>{description}</span>
         {lock_action && (
           <Tooltip title={lock_action} placement="top" arrow>
-            <span className="inline-flex shrink-0">
+            <span className="mt-0.5 inline-flex shrink-0">
               {lock_action === 'Locked' ? (
                 <FaLock className="text-rose-800" />
               ) : (
@@ -81,19 +75,22 @@ const columns: LogColumnType[] = [
   },
   {
     id: 'status',
-    label: 'Status',
-    getValue: (item) => (
-      <Tooltip title={item.status} placement="top" arrow>
-        <span className="inline-flex">
-          <IoEllipse color={pcrStatusColors[item.status]} size={12} />
-        </span>
-      </Tooltip>
-    ),
+    label: pcrFieldsMapping.status,
+    getValue: ({ status }) =>
+      status ? (
+        <Tooltip title={status} placement="top" arrow>
+          <span className="inline-flex">
+            <IoEllipse color={pcrStatusColors[status]} size={12} />
+          </span>
+        </Tooltip>
+      ) : (
+        '-'
+      ),
   },
   {
     id: 'version',
     label: 'Version',
-    getValue: (item) => item.version,
+    getValue: (item) => item.version ?? '-',
   },
   {
     id: 'user',
@@ -111,25 +108,25 @@ const PCRSubmissionLog = ({
 
   const { data, results, count, loading, params, setParams } = submissionLog
 
-  const limit = params.limit || 50
-  const page = Math.floor((params.offset || 0) / limit) + 1
-  const pages = Math.ceil((count || 0) / limit)
+  const limit = params.limit || initialFilters.limit
+  const currentPage = Math.floor((params.offset || 0) / limit) + 1
+  const totalPages = Math.ceil(count / limit)
 
-  const loadingRows = results?.length || limit
+  const skeletonRowsCount = results.length || limit
 
   const ordering = params.ordering || '-created_at'
   const orderBy = ordering.replace(/^-/, '')
   const order = ordering.startsWith('-') ? 'desc' : 'asc'
 
   const onSort = (field: string) => {
-    const isAsc = orderBy === field && order === 'asc'
+    const isSortedAsc = orderBy === field && order === 'asc'
 
-    setParams({ ordering: isAsc ? `-${field}` : field, offset: 0 })
+    setParams({ ordering: isSortedAsc ? `-${field}` : field, offset: 0 })
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <Box className="SimpleTable w-0 min-w-full bg-white px-4 py-2">
+      <Box className="SimpleTable w-0 min-w-full py-2">
         <TableContainer>
           <Table
             aria-label="PCR submissions log"
@@ -138,31 +135,40 @@ const PCRSubmissionLog = ({
           >
             <TableHead className="select-none uppercase">
               <TableRow>
-                {map(columns, ({ id, label, sortable }) => (
-                  <TableCell
-                    key={id}
-                    align="center"
-                    sortDirection={orderBy === id ? order : false}
-                  >
-                    {sortable ? (
-                      <TableSortLabel
-                        className="relative [&_.MuiTableSortLabel-icon]:absolute [&_.MuiTableSortLabel-icon]:left-full"
-                        active={orderBy === id}
-                        direction={orderBy === id ? order : 'asc'}
-                        onClick={() => onSort(id)}
-                      >
-                        {label}
-                      </TableSortLabel>
-                    ) : (
-                      label
-                    )}
-                  </TableCell>
-                ))}
+                {map(columns, ({ id, label, sortable }) => {
+                  const isSorted = orderBy === id
+
+                  return (
+                    <TableCell
+                      key={id}
+                      align="center"
+                      sortDirection={isSorted ? order : false}
+                    >
+                      {sortable ? (
+                        <TableSortLabel
+                          active={isSorted}
+                          direction={isSorted ? order : 'asc'}
+                          onClick={() => onSort(id)}
+                          sx={{
+                            '& .MuiTableSortLabel-icon': {
+                              position: 'absolute',
+                              left: '100%',
+                            },
+                          }}
+                        >
+                          {label}
+                        </TableSortLabel>
+                      ) : (
+                        label
+                      )}
+                    </TableCell>
+                  )
+                })}
               </TableRow>
             </TableHead>
             <TableBody>
-              {!data || loading ? (
-                times(loadingRows, (index) => (
+              {data === undefined || loading ? (
+                times(skeletonRowsCount, (index) => (
                   <TableRow key={index}>
                     {times(columns.length, (cellIndex) => (
                       <TableCell key={cellIndex}>
@@ -199,15 +205,14 @@ const PCRSubmissionLog = ({
           </Table>
         </TableContainer>
       </Box>
-      {pages > 1 && (
-        <div className="flex items-center justify-center">
+      {totalPages > 1 && (
+        <div className="flex justify-center">
           <Pagination
-            page={page}
-            count={pages}
-            siblingCount={1}
+            page={currentPage}
+            count={totalPages}
             loading={loading}
             onPaginationChanged={(newPage) => {
-              setParams({ limit, offset: ((newPage || 1) - 1) * limit })
+              setParams({ offset: ((newPage || 1) - 1) * limit })
             }}
           />
         </div>

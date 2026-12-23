@@ -11,7 +11,7 @@ import { getValueClassName } from '../../utils'
 import { PCRResponse } from '../../interfaces'
 import {
   pcrFieldsMapping,
-  extendedBooleanFieldsOpts,
+  extendedBooleanFieldOpts,
   borderedContainerClassname,
   borderedValueClassname,
 } from '../../constants'
@@ -78,15 +78,12 @@ const PCRGenderMainstreaming = () => {
           )}
         >
           {ppData.length > 0 ? (
-            <TableContainer
-              component={Paper}
-              className="PcrViewTableContainer w-0 min-w-full"
-            >
-              <Table stickyHeader className="PcrViewTable !min-w-[800px]">
+            <TableContainer component={Paper} className="PcrViewTableContainer">
+              <Table stickyHeader className="PcrViewTable min-w-[800px]">
                 <TableHead>
                   <TableRow>
                     <TableCell>#</TableCell>
-                    <TableCell className="NameColumn">
+                    <TableCell>
                       {pcrFieldsMapping.project_preparation}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
@@ -99,7 +96,7 @@ const PCRGenderMainstreaming = () => {
                 </TableHead>
                 <TableBody>
                   {map(ppData, (pp, ppIndex) => {
-                    const prefilled = find(extendedBooleanFieldsOpts, {
+                    const prefilled = find(extendedBooleanFieldOpts, {
                       id: pp.prefilled,
                     })?.name
 

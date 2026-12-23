@@ -1,8 +1,8 @@
-import { PCRFiltersViewType } from './interfaces'
-
 export const initialFilters = { offset: 0, limit: 50 }
 
-export const PCR_LISTING_STORAGE_KEY = 'pcrListing'
+export const managePcrsFiltersByValue = ['category', 'completed_only']
+
+export const pcrTabs = ['Submissions', 'Submissions Log']
 
 export const initialParams = {
   search: '',
@@ -147,32 +147,18 @@ export const categoryOpts = [
   { id: 'Multi-year agreement', name: 'MYA' },
 ]
 
-export const booleanFieldsOpts = [
+export const booleanFieldOpts = [
   { id: 'Yes', name: 'Yes' },
   { id: 'No', name: 'No' },
 ]
-
-export const pcrStatusesByView: Record<PCRFiltersViewType, string[]> = {
-  projects: [],
-  drafts: ['Draft', 'Revision'],
-  completed: ['Submitted', 'Endorsed'],
-  log: ['Draft', 'Revision', 'Submitted', 'Endorsed'],
-}
-
-export const pcrStatusColors: Record<string, string> = {
-  Draft: '#EE8E34',
-  Revision: '#EE3939',
-  Submitted: '#4191CD',
-  Endorsed: '#36A41D',
-}
 
 export const completedOnlyOpts = [
   { id: 'Yes', name: 'Completed' },
   { id: 'No', name: 'Not completed' },
 ]
 
-export const extendedBooleanFieldsOpts = [
-  ...booleanFieldsOpts,
+export const extendedBooleanFieldOpts = [
+  ...booleanFieldOpts,
   { id: 'Not applicable', name: 'N/A' },
 ]
 
@@ -309,38 +295,6 @@ export const fundingFields = [
 ]
 
 export const borderedContainerClassname = 'border border-solid border-[#e5e7eb]'
-
-export const pcrExportSections = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'summary_of_key_data', label: 'Summary of key data' },
-  { id: 'project_results', label: 'Project results' },
-  { id: 'causes_of_delay', label: 'Causes of delay' },
-  { id: 'lessons_learned', label: 'Lessons learned' },
-  { id: 'gender_mainstreaming', label: 'Gender mainstreaming' },
-  { id: 'sdgs', label: 'SDGs contribution' },
-  { id: 'supporting_evidence', label: 'Supporting documents (file names)' },
-]
-
-export const pcrExportFormats = [
-  {
-    id: 'pdf',
-    label: 'PDF',
-    description:
-      'A ZIP file with one PDF document per PCR. Legacy PCRs are included as their original PDF files.',
-  },
-  {
-    id: 'docx',
-    label: 'Word',
-    description:
-      'A ZIP file with one Word document per PCR. Legacy PCRs are included as their original PDF files.',
-  },
-  {
-    id: 'xlsx',
-    label: 'Excel',
-    description:
-      'One Excel file with the selected sections of all the PCRs, one sheet per section. Legacy PCRs are only available as their original PDF files, so they are not included.',
-  },
-]
 
 export const pcrSectionPayloadKeys: Record<string, string[]> = {
   summary_of_key_data: [summaryOfKeyDataField],

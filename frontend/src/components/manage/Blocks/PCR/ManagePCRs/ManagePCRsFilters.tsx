@@ -1,73 +1,37 @@
-import Field from '@ors/components/manage/Form/Field'
 import { SearchFilter } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
-import { getFilterOptions } from '@ors/components/manage/Utils/utilFunctions'
-import { pcrFieldsMapping } from '../constants'
+import { SelectFilter } from '../PCRListing/ListingHelperComponents'
+import { managePcrsFiltersByValue } from '../constants'
 import { PCRFiltersProps } from '../interfaces'
-
-import { IoChevronDown } from 'react-icons/io5'
-import { union } from 'lodash'
 
 const ManagePCRsFilters = ({
   form,
   filters,
-  fieldToOptionsMapping,
+  optionsByField,
   handleFilterChange,
   handleParamsChange,
 }: PCRFiltersProps) => {
-  const defaultProps = {
-    multiple: true,
-    value: [],
-    getOptionLabel: (option: any) => option?.name,
-    popupIcon: <IoChevronDown size="18" color="#2F2F38" />,
-    FieldProps: { className: 'mb-0 w-[8.5rem] BPList' },
-    componentsProps: {
-      popupIndicator: { sx: { transform: 'none !important' } },
-    },
-  }
-
-  const FieldFilter = ({ field }: { field: string }) => {
-    const filterField = ['category', 'completed_only'].includes(field)
-      ? field
-      : field + '_id'
-
-    return (
-      <Field
-        widget="autocomplete"
-        Input={{ placeholder: pcrFieldsMapping[field] }}
-        options={getFilterOptions(
-          filters,
-          fieldToOptionsMapping[field],
-          filterField,
-        )}
-        onChange={(_, value) => {
-          const filtervalue = filters[filterField] || []
-          const newValue = union(filtervalue, value)
-
-          handleFilterChange({ [filterField]: newValue })
-          handleParamsChange({
-            [filterField]: newValue.map((item: any) => item.id).join(','),
-            offset: 0,
-          })
-        }}
-        {...defaultProps}
-      />
-    )
+  const filterProps = {
+    filters,
+    optionsByField,
+    filtersByValue: managePcrsFiltersByValue,
+    handleFilterChange,
+    handleParamsChange,
   }
 
   return (
-    <div className="flex h-full flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <form ref={form} onSubmit={(e) => e.preventDefault()}>
         <SearchFilter
           placeholder="Search by keyword..."
           {...{ form, filters, handleFilterChange, handleParamsChange }}
         />
       </form>
-      <FieldFilter field="region" />
-      <FieldFilter field="country" />
-      <FieldFilter field="lead_agency" />
-      <FieldFilter field="cluster" />
-      <FieldFilter field="category" />
-      <FieldFilter field="completed_only" />
+      <SelectFilter field="region" {...filterProps} />
+      <SelectFilter field="country" {...filterProps} />
+      <SelectFilter field="lead_agency" {...filterProps} />
+      <SelectFilter field="cluster" {...filterProps} />
+      <SelectFilter field="category" {...filterProps} />
+      <SelectFilter field="completed_only" {...filterProps} />
     </div>
   )
 }

@@ -1,14 +1,13 @@
+import { PCR_LISTING_STORAGE_KEY } from '@ors/components/manage/Blocks/PCR/PCRListing/listingConstants'
 import msalInstance from '@ors/config/msalConfig'
 import { ApiUser } from '@ors/types/api_auth_user'
 import type { CreateSliceProps } from '@ors/types/store'
 import type { UserSlice } from '@ors/types/store'
-
-import Cookies from 'js-cookie'
-
-import { PCR_LISTING_STORAGE_KEY } from '@ors/components/manage/Blocks/PCR/constants'
 import api from '@ors/helpers/Api/_api'
 import { getInitialSliceData, setSlice } from '@ors/helpers/Store/Store'
 import { clearLocalStorage } from '@ors/storage'
+
+import Cookies from 'js-cookie'
 
 function removeCookies() {
   Cookies.remove('csrftoken')
@@ -81,6 +80,7 @@ export const createUserSlice = ({
   // Logout
   logout: async () => {
     clearLocalStorage(PCR_LISTING_STORAGE_KEY)
+
     setSlice('user', { loaded: false, loading: true })
     try {
       await api('api/auth/logout/', {

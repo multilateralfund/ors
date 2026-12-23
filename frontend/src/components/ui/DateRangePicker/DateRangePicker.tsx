@@ -5,13 +5,17 @@ import dayjs, { Dayjs } from 'dayjs'
 import { IconButton, Popover } from '@mui/material'
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar'
 import { PickersDay, PickersDayProps } from '@mui/x-date-pickers/PickersDay'
-import { IoCalendarOutline, IoChevronBack, IoChevronForward } from 'react-icons/io5'
+import {
+  IoCalendarOutline,
+  IoChevronBack,
+  IoChevronForward,
+} from 'react-icons/io5'
 
 type DateRangePickerProps = {
-  end: string
   label: string
-  onChange: (start: string, end: string) => void
   start: string
+  end: string
+  onChange: (start: string, end: string) => void
 }
 
 const toDayjs = (value: string) => (value ? dayjs(value) : null)
@@ -36,7 +40,9 @@ function RangeCalendarHeader({
       {side === 'left' && (
         <IconButton
           size="small"
-          onClick={() => onMonthChange(currentMonth.subtract(1, 'month'), 'right')}
+          onClick={() =>
+            onMonthChange(currentMonth.subtract(1, 'month'), 'right')
+          }
         >
           <IoChevronBack size={24} />
         </IconButton>
@@ -120,10 +126,10 @@ function RangeDay({
 }
 
 export default function DateRangePicker({
-  end,
   label,
-  onChange,
   start,
+  end,
+  onChange,
 }: DateRangePickerProps) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
   const [selectionStep, setSelectionStep] = useState<'start' | 'end'>('start')
@@ -161,7 +167,9 @@ export default function DateRangePicker({
     setDraftStart(start)
     setDraftEnd(end)
     setHoveredEnd(null)
-    setVisibleMonth(toDayjs(start)?.startOf('month') || dayjs().startOf('month'))
+    setVisibleMonth(
+      toDayjs(start)?.startOf('month') || dayjs().startOf('month'),
+    )
     setSelectionStep('start')
   }
 
@@ -216,7 +224,7 @@ export default function DateRangePicker({
   return (
     <>
       <button
-        className={`col-span-2 flex h-[2.25rem] w-full items-center justify-between gap-3 rounded-lg border-2 border-solid bg-white px-4 text-left text-lg font-normal leading-none text-mlfs-deepTealShade md:w-[18.75rem] ${
+        className={`col-span-2 flex h-[2.25rem] w-full max-w-[18.75rem] items-center justify-between gap-3 rounded-lg border-2 border-solid bg-white px-4 text-left text-lg font-normal leading-none text-mlfs-deepTealShade md:w-[18.75rem] ${
           open ? 'border-[#1976d2]' : 'border-primary'
         }`}
         style={{ fontFamily: 'var(--font-roboto-condensed)' }}

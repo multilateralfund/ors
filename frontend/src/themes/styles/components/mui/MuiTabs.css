@@ -92,10 +92,10 @@
 .sectionsTabs.summaryOfKeyDataTabs {
   .MuiTab-root {
     @apply mr-1 bg-[#ffffff12] text-[#ffffffb8];
-  }
 
-  .MuiTab-root:hover {
-    @apply bg-[#ffffff24];
+    &:hover {
+      @apply bg-[#ffffff24];
+    }
   }
 
   .MuiTab-root.Mui-selected {

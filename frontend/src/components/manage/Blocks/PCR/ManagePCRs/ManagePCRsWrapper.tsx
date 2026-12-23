@@ -98,7 +98,7 @@ const ManagePCRsWrapper = () => {
       'id',
     )
 
-  const fieldToOptionsMapping: Record<string, any[]> = {
+  const optionsByField = {
     region: filterOptions?.region ?? [],
     country: filterOptions?.country ?? [],
     lead_agency: filterOptions?.lead_agency ?? [],
@@ -120,7 +120,7 @@ const ManagePCRsWrapper = () => {
   const filtersProps = {
     form,
     filters,
-    fieldToOptionsMapping,
+    optionsByField,
     handleFilterChange,
     handleParamsChange,
   }

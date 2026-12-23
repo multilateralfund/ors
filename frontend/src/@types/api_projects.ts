@@ -220,14 +220,14 @@ export type MetaProjectType = {
 
 export type PCRMetaProjectType = {
   id: number
-  type: string
-  umbrella_code: string
-  lead_agency_id: number | null
-  projects: ProjectType[]
   pcr_id: number | null
   legacy_pcr_id: number | null
   legacy_individual_pcr_id: number | null
-  pcr_editable: boolean | null
-  pcr_approved_in_latest_meeting: boolean
+  type: string
+  umbrella_code: string
+  lead_agency_id: number | null
   pcr_approval_date: string | null
+  pcr_approved_in_latest_meeting: boolean
+  pcr_editable: boolean | null
+  projects: ProjectType[]
 }

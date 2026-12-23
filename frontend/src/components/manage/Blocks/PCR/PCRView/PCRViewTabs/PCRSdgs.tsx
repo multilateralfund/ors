@@ -114,15 +114,13 @@ const PCRSdgs = () => {
                 {sdgsData.length > 0 ? (
                   <TableContainer
                     component={Paper}
-                    className="PcrViewTableContainer w-0 min-w-full"
+                    className="PcrViewTableContainer"
                   >
-                    <Table stickyHeader className="PcrViewTable !min-w-[800px]">
+                    <Table stickyHeader className="PcrViewTable min-w-[800px]">
                       <TableHead>
                         <TableRow>
                           <TableCell>#</TableCell>
-                          <TableCell className="NameColumn">
-                            {pcrFieldsMapping.goal_id}
-                          </TableCell>
+                          <TableCell>{pcrFieldsMapping.goal_id}</TableCell>
                           <TableCell>
                             {pcrFieldsMapping.description} of contribution
                           </TableCell>

@@ -1,115 +1,69 @@
 import DateRangePicker from '@ors/components/ui/DateRangePicker/DateRangePicker'
-import Field from '@ors/components/manage/Form/Field'
 import { SearchFilter } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
-import { getFilterOptions } from '@ors/components/manage/Utils/utilFunctions'
-import { PCRFiltersProps, PCRFiltersViewType } from '../interfaces'
-import { pcrFieldsMapping } from '../constants'
-
-import { IoChevronDown } from 'react-icons/io5'
-import { union } from 'lodash'
+import { SelectFilter } from './ListingHelperComponents'
+import { listingFiltersByValue } from './listingConstants'
+import { PCRViewType } from './listingInterfaces'
+import { PCRFiltersProps } from '../interfaces'
 
 const PCRFilters = ({
+  view,
   form,
   filters,
-  view,
-  fieldToOptionsMapping,
+  optionsByField,
   handleFilterChange,
   handleParamsChange,
-}: PCRFiltersProps & {
-  view: PCRFiltersViewType
-}) => {
-  const defaultProps = {
-    multiple: true,
-    value: [],
-    getOptionLabel: (option: any) => option?.name,
-    popupIcon: <IoChevronDown size="18" color="#2F2F38" />,
-    componentsProps: {
-      popupIndicator: { sx: { transform: 'none !important' } },
-    },
-  }
-
-  const FieldFilter = ({
-    field,
-    width = 'w-[8.5rem]',
-  }: {
-    field: string
-    width?: string
-  }) => {
-    const simpleFields = [
-      'category',
-      'pcr_status',
-      'pcr_due',
-      'ad_hoc_pcr',
-      'pcr_submission_year',
-    ]
-
-    const filterField = simpleFields.includes(field) ? field : field + '_id'
-
-    return (
-      <Field
-        widget="autocomplete"
-        Input={{ placeholder: pcrFieldsMapping[field] }}
-        options={getFilterOptions(
-          filters,
-          fieldToOptionsMapping[field],
-          filterField,
-        )}
-        onChange={(_, value) => {
-          const filtervalue = filters[filterField] || []
-          const newValue = union(filtervalue, value)
-
-          handleFilterChange({ [filterField]: newValue })
-          handleParamsChange({
-            [filterField]: newValue.map((item: any) => item.id).join(','),
-            offset: 0,
-          })
-        }}
-        {...defaultProps}
-        FieldProps={{ className: `mb-0 ${width} BPList` }}
-      />
-    )
+}: PCRFiltersProps & { view: PCRViewType }) => {
+  const filterProps = {
+    filters,
+    optionsByField,
+    filtersByValue: listingFiltersByValue,
+    handleFilterChange,
+    handleParamsChange,
   }
 
   const handleDateRangeChange = (start: string, end: string) => {
-    handleFilterChange({
+    const dates = {
       pcr_submission_date_after: start,
       pcr_submission_date_before: end,
-    })
-    handleParamsChange({
-      pcr_submission_date_after: start,
-      pcr_submission_date_before: end,
-      offset: 0,
-    })
+    }
+
+    handleFilterChange(dates)
+    handleParamsChange({ ...dates, offset: 0 })
   }
 
   return (
-    <div className="flex h-full flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <form ref={form} onSubmit={(e) => e.preventDefault()}>
         <SearchFilter
           placeholder="Search by keyword..."
           {...{ form, filters, handleFilterChange, handleParamsChange }}
         />
       </form>
-      <FieldFilter field="status" />
-      {view !== 'projects' && <FieldFilter field="pcr_status" />}
-      <FieldFilter field="country" />
-      <FieldFilter field="lead_agency" />
-      <FieldFilter field="cluster" />
-      <FieldFilter field="project_type" />
-      <FieldFilter field="sector" />
-      <FieldFilter field="category" />
-      {view === 'projects' && <FieldFilter field="pcr_due" />}
-      {view === 'projects' && <FieldFilter field="ad_hoc_pcr" />}
+      <SelectFilter field="status" {...filterProps} />
       {view !== 'projects' && (
-        <FieldFilter field="pcr_submission_year" width="w-[11rem]" />
+        <SelectFilter field="pcr_status" {...filterProps} />
       )}
-      {view !== 'projects' && (
-        <DateRangePicker
-          label="PCR submission date"
-          start={filters.pcr_submission_date_after || ''}
-          end={filters.pcr_submission_date_before || ''}
-          onChange={handleDateRangeChange}
-        />
+      <SelectFilter field="country" {...filterProps} />
+      <SelectFilter field="lead_agency" {...filterProps} />
+      <SelectFilter field="cluster" {...filterProps} />
+      <SelectFilter field="project_type" {...filterProps} />
+      <SelectFilter field="sector" {...filterProps} />
+      <SelectFilter field="category" {...filterProps} />
+      {view === 'projects' ? (
+        <>
+          <SelectFilter field="pcr_due" {...filterProps} />
+          <SelectFilter field="ad_hoc_pcr" {...filterProps} />
+        </>
+      ) : (
+        <>
+          <SelectFilter field="pcr_submission_year" {...filterProps} />
+          <DateRangePicker
+            label="PCR submission date"
+            start={filters.pcr_submission_date_after || ''}
+            end={filters.pcr_submission_date_before || ''}
+            onChange={handleDateRangeChange}
+          />
+        </>
       )}
     </div>
   )

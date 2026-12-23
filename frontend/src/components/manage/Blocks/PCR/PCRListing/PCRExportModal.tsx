@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import CustomLink from '@ors/components/ui/Link/Link'
 import { CancelButton } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
-import { pcrExportFormats, pcrExportSections } from '../constants'
+import { pcrExportSections, pcrExportFormats } from './listingConstants'
 import { PCRExportType } from '../interfaces'
 import { api } from '@ors/helpers'
 
@@ -21,47 +21,45 @@ import {
   Typography,
 } from '@mui/material'
 
-const allSectionIds = map(pcrExportSections, 'id')
+const sectionIds = map(pcrExportSections, 'id')
 
-const PCRBulkExtractionModal = ({
-  open,
-  onClose,
+const PCRExportModal = ({
+  title,
   params,
-  pcrCount = 0,
-  title = 'Bulk extraction',
+  totalCount = 0,
+  onClose,
 }: {
-  open: boolean
-  onClose: () => void
+  title: string
   params: Record<string, any>
-  pcrCount?: number
-  title?: string
+  totalCount?: number
+  onClose: () => void
 }) => {
   const [_, setLocation] = useLocation()
   const { project_id, pcr_id } = useParams<Record<string, string>>()
 
-  const [sections, setSections] = useState<string[]>(allSectionIds)
-  const [outputFormat, setOutputFormat] = useState('pdf')
-  const [isProcessing, setIsProcessing] = useState(false)
+  const [selectedSections, setSelectedSections] = useState<string[]>(sectionIds)
+  const [outputFormat, setOutputFormat] = useState(pcrExportFormats[0].id)
+  const [isLoading, setIsLoading] = useState(false)
 
-  const allSelected = sections.length === allSectionIds.length
+  const areAllSectionsSelected = selectedSections.length === sectionIds.length
 
-  const toggleSection = (sectionId: string) => {
-    setSections((selected) =>
-      selected.includes(sectionId)
-        ? selected.filter((id) => id !== sectionId)
-        : [...selected, sectionId],
+  const changeSelectedSections = (sectionId: string) => {
+    setSelectedSections((prev) =>
+      prev.includes(sectionId)
+        ? prev.filter((id) => id !== sectionId)
+        : [...prev, sectionId],
     )
   }
 
-  const startExport = async () => {
-    setIsProcessing(true)
+  const exportPcrs = async () => {
+    setIsLoading(true)
 
     try {
       const pcrExport = await api<PCRExportType>(
         'api/pcr-metaprojects/export_pcrs/',
         {
+          data: { output_format: outputFormat, sections: selectedSections },
           params: omit(params, ['limit', 'offset']),
-          data: { output_format: outputFormat, sections },
           method: 'POST',
         },
       )
@@ -80,40 +78,34 @@ const PCRBulkExtractionModal = ({
         error instanceof Response ? await error.json().catch(() => null) : null
 
       enqueueSnackbar(
-        <>
-          {data?.detail ?? 'The export could not be started. Please try again.'}
-        </>,
+        data?.detail ?? 'The export could not be started. Please try again.',
         { variant: 'error' },
       )
-      setIsProcessing(false)
+      setIsLoading(false)
     }
   }
 
   const handleClose = () => {
-    if (!isProcessing) {
+    if (!isLoading) {
       onClose()
     }
   }
 
   return (
-    <Modal
-      aria-labelledby="pcr-bulk-extraction-modal"
-      open={open}
-      onClose={handleClose}
-    >
+    <Modal open aria-labelledby="pcr-export-modal" onClose={handleClose}>
       <Box className="flex max-h-[90vh] w-full max-w-[90%] flex-col overflow-y-auto px-0 absolute-center md:max-w-2xl">
         <Typography
-          id="pcr-bulk-extraction-modal"
-          className={cx('mx-6 mt-1 text-2xl font-medium', {
-            'mb-1': !pcr_id,
-            'mb-4': pcr_id,
-          })}
+          id="pcr-export-modal"
+          className={cx(
+            'mx-6 mt-1 text-2xl font-medium',
+            pcr_id ? 'mb-4' : 'mb-1',
+          )}
         >
           {title}
         </Typography>
         {!pcr_id && (
           <Typography className="mx-6 mb-4 text-lg text-[#4D4D4D]">
-            {pcrCount} PCR{pcrCount === 1 ? '' : 's'} matching the filters
+            {totalCount} PCR{totalCount === 1 ? '' : 's'} matching the filters
             applied in the listing.
           </Typography>
         )}
@@ -123,13 +115,19 @@ const PCRBulkExtractionModal = ({
               Sections
             </Typography>
             <FormControlLabel
-              className="w-fit"
               label="Select all"
+              className="w-fit"
               control={
                 <Checkbox
-                  checked={allSelected}
-                  indeterminate={sections.length > 0 && !allSelected}
-                  onChange={() => setSections(allSelected ? [] : allSectionIds)}
+                  checked={areAllSectionsSelected}
+                  indeterminate={
+                    selectedSections.length > 0 && !areAllSectionsSelected
+                  }
+                  onChange={() =>
+                    setSelectedSections(
+                      areAllSectionsSelected ? [] : sectionIds,
+                    )
+                  }
                   sx={{ color: 'black' }}
                   size="small"
                 />
@@ -139,12 +137,12 @@ const PCRBulkExtractionModal = ({
               {map(pcrExportSections, ({ id, label }) => (
                 <FormControlLabel
                   key={id}
-                  className="w-fit"
                   label={label}
+                  className="w-fit"
                   control={
                     <Checkbox
-                      checked={sections.includes(id)}
-                      onChange={() => toggleSection(id)}
+                      checked={selectedSections.includes(id)}
+                      onChange={() => changeSelectedSections(id)}
                       sx={{ color: 'black' }}
                       size="small"
                     />
@@ -156,10 +154,10 @@ const PCRBulkExtractionModal = ({
           <div className="flex flex-col">
             <Typography className="mb-1 text-lg font-medium">Format</Typography>
             <RadioGroup
+              row
               aria-label="Export format"
               value={outputFormat}
               onChange={(event) => setOutputFormat(event.target.value)}
-              row
             >
               {map(pcrExportFormats, ({ id, label }) => (
                 <FormControlLabel
@@ -175,12 +173,12 @@ const PCRBulkExtractionModal = ({
             </Typography>
           </div>
         </div>
-        <div className="mr-6 flex flex-wrap justify-end gap-3">
+        <div className="mr-6 flex flex-wrap items-center justify-end gap-3">
           <CustomLink
-            className="h-10 px-4 py-2 text-lg uppercase"
-            onClick={startExport}
-            disabled={isProcessing || sections.length === 0}
+            className="h-10 text-lg uppercase"
             href={null}
+            disabled={isLoading || selectedSections.length === 0}
+            onClick={exportPcrs}
             variant="contained"
             color="secondary"
             button
@@ -188,12 +186,8 @@ const PCRBulkExtractionModal = ({
             Extract
           </CustomLink>
           <CancelButton onClick={handleClose} />
-          {isProcessing && (
-            <CircularProgress
-              className="mb-1 ml-1.5 mt-auto"
-              color="inherit"
-              size="30px"
-            />
+          {isLoading && (
+            <CircularProgress className="ml-1.5" color="inherit" size="30px" />
           )}
         </div>
       </Box>
@@ -201,4 +195,4 @@ const PCRBulkExtractionModal = ({
   )
 }
 
-export default PCRBulkExtractionModal
+export default PCRExportModal
