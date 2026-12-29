@@ -351,14 +351,19 @@ export type EditPCROptions = {
 export type OptionsType = { id: number | string; name: string }
 
 export type ManagePCRsTableProps = {
-  type: string
   pcrProjects: ReturnType<typeof useGetPCRProjects>
-  projectIds?: number[]
-  setProjectIds?: (ids: number[]) => void
-  unmarkProjects?: (ids: number[]) => void
-  updatePcrDueDate?: (id: number, date: string) => void
-  filters: Record<string, any>
-}
+} & (
+  | {
+      type: 'due'
+      unmarkProjects: (ids: number[]) => void
+      updatePcrDueDate: (id: number, date: string) => void
+    }
+  | {
+      type: 'not-due'
+      selectedProjectIds: number[]
+      setSelectedProjectIds: (ids: number[]) => void
+    }
+)
 
 export type ArchivePCRActivity = {
   id: number
