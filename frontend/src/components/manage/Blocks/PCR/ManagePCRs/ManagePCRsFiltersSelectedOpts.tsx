@@ -3,14 +3,20 @@ import {
   displaySelectedOption,
 } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import {
-  getAreFiltersApplied,
   formatEntity,
+  getAreFiltersApplied,
 } from '@ors/components/manage/Blocks/ProjectsListing/utils'
-import { initialFilters, initialParams } from '../constants'
+import { getFilterKey } from '../PCRListing/listingUtils'
 import { PCRFiltersProps } from '../interfaces'
+import { initialFilters } from '../constants'
+import {
+  initialParams,
+  selectedOptsFields,
+  filtersByValue,
+} from './manageConstants'
 
 import { Typography } from '@mui/material'
-import { map, omit } from 'lodash'
+import { map } from 'lodash'
 
 const ManagePCRsFiltersSelectedOpts = ({
   form,
@@ -19,37 +25,7 @@ const ManagePCRsFiltersSelectedOpts = ({
   handleFilterChange,
   handleParamsChange,
 }: PCRFiltersProps) => {
-  const filtersToClear = omit(filters, 'pcr_submitted', 'pcr_due')
-
-  const areFiltersApplied =
-    getAreFiltersApplied(filtersToClear) || filters?.search
-
-  const filterSelectedOpts = [
-    {
-      entities: formatEntity(optionsByField.region),
-      entityIdentifier: 'region_id',
-    },
-    {
-      entities: formatEntity(optionsByField.country),
-      entityIdentifier: 'country_id',
-    },
-    {
-      entities: formatEntity(optionsByField.lead_agency),
-      entityIdentifier: 'lead_agency_id',
-    },
-    {
-      entities: formatEntity(optionsByField.cluster),
-      entityIdentifier: 'cluster_id',
-    },
-    {
-      entities: formatEntity(optionsByField.category),
-      entityIdentifier: 'category',
-    },
-    {
-      entities: formatEntity(optionsByField.completed_only),
-      entityIdentifier: 'completed_only',
-    },
-  ]
+  const areFiltersApplied = filters.search || getAreFiltersApplied(filters)
 
   return (
     areFiltersApplied && (
@@ -60,35 +36,27 @@ const ManagePCRsFiltersSelectedOpts = ({
           handleFilterChange,
           handleParamsChange,
         )}
-        {map(filterSelectedOpts, (selectedOpt) =>
+        {map(selectedOptsFields, (field) =>
           displaySelectedOption(
             filters,
-            selectedOpt.entities,
-            selectedOpt.entityIdentifier,
+            formatEntity(optionsByField[field]),
+            getFilterKey(field, filtersByValue),
             handleFilterChange,
             handleParamsChange,
-            'id',
           ),
         )}
         <Typography
           className="cursor-pointer content-center text-lg font-medium"
-          color="secondary"
           component="span"
+          color="secondary"
           onClick={() => {
             const inputSearch = form.current?.search
             if (inputSearch) {
               inputSearch.value = ''
             }
 
-            const params = {
-              ...initialParams,
-              region_id: [],
-              completed_only: [],
-            }
-            const finalParams = omit(params, 'pcr_due')
-
-            handleFilterChange({ ...initialFilters, ...finalParams })
-            handleParamsChange({ offset: 0, ...finalParams })
+            handleFilterChange({ ...initialFilters, ...initialParams })
+            handleParamsChange({ ...initialParams, offset: 0 })
           }}
         >
           Clear All

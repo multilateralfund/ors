@@ -59,8 +59,10 @@ const PCRTable = ({
             'pcr-metaproject': (params) => params.data.isMetaproject,
             'pcr-expanded-metaproject': (params) => params.data.isExpanded,
           }}
-          getRowId={(params) =>
-            `${params.data.isMetaproject ? 'metaproject' : 'project'}-${params.data.id}`
+          getRowId={({ data }) =>
+            data.isMetaproject
+              ? `metaproject-${data.metaprojectId}`
+              : `project-${data.id}`
           }
           rowData={pcrProjectsData}
           rowCount={count}

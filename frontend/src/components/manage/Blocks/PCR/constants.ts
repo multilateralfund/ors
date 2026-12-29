@@ -1,7 +1,5 @@
 export const initialFilters = { offset: 0, limit: 50 }
 
-export const managePcrsFiltersByValue = ['category', 'completed_only']
-
 export const pcrTabs = ['Submissions', 'Submissions Log']
 
 export const initialParams = {
@@ -41,6 +39,8 @@ export const pcrFieldsMapping: { [key: string]: string } = {
   metacode: 'Metacode',
   status: 'Status',
   pcr_status: 'PCR status',
+  date_of_completion: 'Date completed',
+  total_funding: 'Funding',
   code: 'Code',
   tranche: 'Tranche',
   agency: 'Agency',
@@ -142,19 +142,9 @@ export const pcrFieldsErrorsMapping: { [key: string]: string } = {
   supporting_evidences: 'Supporting evidence',
 }
 
-export const categoryOpts = [
-  { id: 'Individual', name: 'IND' },
-  { id: 'Multi-year agreement', name: 'MYA' },
-]
-
 export const booleanFieldOpts = [
   { id: 'Yes', name: 'Yes' },
   { id: 'No', name: 'No' },
-]
-
-export const completedOnlyOpts = [
-  { id: 'Yes', name: 'Completed' },
-  { id: 'No', name: 'Not completed' },
 ]
 
 export const extendedBooleanFieldOpts = [

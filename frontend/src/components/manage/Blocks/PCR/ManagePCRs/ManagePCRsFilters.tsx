@@ -1,6 +1,6 @@
 import { SearchFilter } from '@ors/components/manage/Blocks/ProjectsListing/HelperComponents'
 import { SelectFilter } from '../PCRListing/ListingHelperComponents'
-import { managePcrsFiltersByValue } from '../constants'
+import { filtersByValue } from './manageConstants'
 import { PCRFiltersProps } from '../interfaces'
 
 const ManagePCRsFilters = ({
@@ -13,7 +13,7 @@ const ManagePCRsFilters = ({
   const filterProps = {
     filters,
     optionsByField,
-    filtersByValue: managePcrsFiltersByValue,
+    filtersByValue,
     handleFilterChange,
     handleParamsChange,
   }
